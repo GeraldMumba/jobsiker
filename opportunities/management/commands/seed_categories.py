@@ -12,7 +12,13 @@ CATEGORIES = [
     ("Scholarships & Grants", "Study funding, fellowships, grants and bursaries.", "✧", 7),
     ("Hackathons & Competitions", "Buildathons, innovation challenges and competitions.", "⚡", 8),
     ("Events & Conferences", "Workshops, conferences, meetups and networking.", "◎", 9),
-    ("Other Opportunities", "Useful opportunities across every other field.", "✦", 10),
+    ("Public Service & Administration", "Administration, human resources and public-sector operations.", "▤", 10),
+    ("Law & Governance", "Legal affairs, governance and policy-related opportunities.", "⚖", 11),
+    ("Humanitarian & Development", "Humanitarian response, peacebuilding and development programmes.", "◇", 12),
+    ("Logistics & Transport", "Supply chain, logistics, aviation operations and transport roles.", "⇄", 13),
+    ("Environment & Sustainability", "Environmental affairs, climate and sustainability opportunities.", "♧", 14),
+    ("Security & Safety", "Security, safety, protection and related roles.", "⬡", 15),
+    ("Other Opportunities", "Useful opportunities across every other field.", "✦", 16),
 ]
 
 
