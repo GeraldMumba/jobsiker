@@ -332,7 +332,7 @@ class Command(BaseCommand):
             else:
                 source.last_error = ""
                 log.error = ""
-            source.last_success_at = timezone.now()
+                source.last_success_at = timezone.now()
             log.created_count = counts["created"]
             log.updated_count = counts["updated"]
             log.skipped_count = counts["skipped"]
