@@ -49,3 +49,24 @@ class OpportunityDirectoryTests(TestCase):
         self.client.login(username="gerald", password="Strong-pass-123")
         self.client.post(reverse("toggle_bookmark", args=[self.opportunity.slug]))
         self.assertEqual(Bookmark.objects.filter(user=user, opportunity=self.opportunity).count(), 1)
+
+    def test_signup_creates_account_and_profile(self):
+        response = self.client.post(reverse("signup"), {
+            "username": "newmember",
+            "password1": "A-very-strong-test-password-923!",
+            "password2": "A-very-strong-test-password-923!",
+        })
+        self.assertRedirects(response, reverse("dashboard"))
+        user = get_user_model().objects.get(username="newmember")
+        self.assertTrue(hasattr(user, "career_profile"))
+
+    def test_public_api_lists_open_opportunities(self):
+        response = self.client.get("/api/opportunities/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Junior Python Developer")
+
+    def test_public_api_hides_expired_opportunities(self):
+        self.opportunity.deadline = timezone.now() - timedelta(days=1)
+        self.opportunity.save()
+        response = self.client.get("/api/opportunities/")
+        self.assertNotContains(response, "Junior Python Developer")
