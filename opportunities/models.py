@@ -83,8 +83,8 @@ class Opportunity(models.Model):
     class Meta:
         ordering = ["-is_featured", "-published_at", "-created_at"]
         indexes = [
-            models.Index(fields=["status", "kind", "deadline"]),
-            models.Index(fields=["country", "status"]),
+            models.Index(fields=["status", "kind", "deadline"], name="opp_status_kind_deadline_idx"),
+            models.Index(fields=["country", "status"], name="opp_country_status_idx"),
         ]
 
     def save(self, *args, **kwargs):
