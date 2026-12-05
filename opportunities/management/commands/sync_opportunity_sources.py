@@ -139,7 +139,7 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Hackathons & Competitions"
     elif re.search(r"\b(conference|workshop|seminar|summit|webinar|meetup)\b", content):
         category_name = "Events & Conferences"
-    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|data analytics|data analyst|data specialist|artificial intelligence|\bai\b|computer science|programmer|developer|information and telecommunication technology|information management systems and technology|telecommunication technolog(?:y|ies)|post-quantum cryptography|cryptography|geospatial information)\b", content):
+    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|data analytics|data analyst|data specialist|artificial intelligence|\bai\b|computer science|programmer|developer|information and telecommunication technology|information management systems and technology|telecommunication technolog(?:y|ies)|post-quantum cryptography|cryptography|digital forensics?|geospatial information)\b", content):
         category_name = "Computer Science & IT"
     elif re.search(r"\b(engineer(?:ing)?|civil works|mechanical|electrical engineering)\b", content):
         category_name = "Engineering"
@@ -149,10 +149,12 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Business & Finance"
     elif re.search(r"\b(environmental affairs officer|environmental affairs|environment officer|environment|climate change|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience)\b", title_text) or family == "environmental affairs":
         category_name = "Environment & Sustainability"
-    elif re.search(r"\b(human rights|human rights affairs|legal affairs|legal officer|lawyer|jurisprudence|investigator)\b", title_text) or family in {"human rights affairs", "legal affairs"}:
+    elif re.search(r"\b(human rights|human rights affairs|legal affairs|legal officer|lawyer|jurisprudence)\b", title_text) or family in {"human rights affairs", "legal affairs"}:
         category_name = "Law & Governance"
-    elif re.search(r"\b(political affairs|political affairs officer)\b", title_text) or family == "political affairs":
-        category_name = "Law & Governance"
+    elif re.search(r"\b(political affairs|political affairs officer|child protection)\b", title_text) or family == "political affairs":
+        category_name = "Humanitarian & Development"
+    elif family == "investigation" or re.search(r"\binvestigator\b", title_text):
+        category_name = "Security & Safety"
     elif re.search(r"\b(education|teacher|teaching|academic|research|learning|statistics|statistician)\b", title_text) or family in {"statistics", "education"}:
         category_name = "Education & Research"
     elif re.search(r"\b(administration|administrative|human resources|hr|ombudsman|office management|operations and resource management)\b", content):
