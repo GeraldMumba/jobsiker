@@ -34,6 +34,20 @@ def safe_feed_url(url):
     return url
 
 
+def is_valid_opportunity_url(value):
+    """Accept only well-formed HTTPS listing URLs without embedded credentials."""
+    try:
+        parsed = urlparse(value)
+        return (
+            parsed.scheme.lower() == "https"
+            and bool(parsed.hostname)
+            and not parsed.username
+            and not parsed.password
+        )
+    except ValueError:
+        return False
+
+
 def entry_datetime(entry):
     for key in ("published_parsed", "updated_parsed"):
         value = entry.get(key)
@@ -244,7 +258,7 @@ class Command(BaseCommand):
             for entry in parsed.entries:
                 link = (entry.get("link") or "").strip()
                 title = strip_tags(entry.get("title", "")).strip()
-                if not link or not title or not link.startswith("https://"):
+                if not title or not is_valid_opportunity_url(link):
                     counts["skipped"] += 1
                     continue
                 raw_summary = un_summary(entry)
