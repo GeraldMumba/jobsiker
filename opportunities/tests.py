@@ -363,7 +363,7 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(original.status, Opportunity.Status.PUBLISHED)
         self.assertEqual(original.verification, Opportunity.Verification.VERIFIED)
 
-    def test_sync_log_preserves_partial_counts_when_a_later_entry_fails(self):
+    def test_sync_continues_after_an_individual_entry_fails(self):
         source = OpportunitySource.objects.create(
             name="University opportunities",
             feed_url="https://example.org/feed.xml",
@@ -379,6 +379,7 @@ class OpportunitySourceTests(TestCase):
             entries=[
                 {"title": "First listing", "link": "https://example.org/1", "summary": "Details"},
                 {"title": "Second listing", "link": "https://example.org/2", "summary": "Details"},
+                {"title": "Third listing", "link": "https://example.org/3", "summary": "Details"},
             ],
         )
         with (
@@ -387,18 +388,25 @@ class OpportunitySourceTests(TestCase):
             patch("opportunities.management.commands.sync_opportunity_sources.feedparser.parse", return_value=parsed),
             patch(
                 "opportunities.management.commands.sync_opportunity_sources.upsert_opportunity",
-                side_effect=[(object(), True, False), RuntimeError("simulated entry failure")],
+                side_effect=[
+                    RuntimeError("simulated entry failure"),
+                    (object(), True, False),
+                    (object(), True, False),
+                ],
             ),
         ):
             counts = SyncOpportunitySourcesCommand().sync_source(source)
 
         log = SourceSyncLog.objects.get(source=source)
-        self.assertEqual(counts["created"], 1)
-        self.assertEqual(log.fetched_count, 2)
-        self.assertEqual(log.created_count, 1)
+        source.refresh_from_db()
+        self.assertEqual(counts, {"created": 2, "updated": 0, "skipped": 1})
+        self.assertEqual(log.fetched_count, 3)
+        self.assertEqual(log.created_count, 2)
         self.assertEqual(log.updated_count, 0)
-        self.assertEqual(log.skipped_count, 0)
+        self.assertEqual(log.skipped_count, 1)
         self.assertIn("simulated entry failure", log.error)
+        self.assertIn("simulated entry failure", source.last_error)
+        self.assertIsNotNone(source.last_success_at)
         self.assertIsNotNone(log.finished_at)
 
 
