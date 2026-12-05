@@ -158,3 +158,45 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return f"Career profile: {self.user}"
+
+
+class OpportunitySource(models.Model):
+    class Format(models.TextChoices):
+        RSS = "rss", "RSS / Atom feed"
+
+    name = models.CharField(max_length=180, unique=True)
+    feed_url = models.URLField(max_length=1000, unique=True)
+    format = models.CharField(max_length=12, choices=Format.choices, default=Format.RSS)
+    category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name="sources")
+    default_kind = models.CharField(max_length=20, choices=Opportunity.Kind.choices, default=Opportunity.Kind.OTHER)
+    default_country = models.CharField(max_length=100, default="International")
+    is_active = models.BooleanField(default=True)
+    trusted_source = models.BooleanField(default=False, help_text="Mark only after manually reviewing the publisher and feed.")
+    auto_publish = models.BooleanField(default=False, help_text="Only trusted sources should be allowed to auto-publish.")
+    last_fetched_at = models.DateTimeField(null=True, blank=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class SourceSyncLog(models.Model):
+    source = models.ForeignKey(OpportunitySource, on_delete=models.CASCADE, related_name="sync_logs")
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    fetched_count = models.PositiveIntegerField(default=0)
+    created_count = models.PositiveIntegerField(default=0)
+    updated_count = models.PositiveIntegerField(default=0)
+    skipped_count = models.PositiveIntegerField(default=0)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        return f"{self.source.name} sync at {self.started_at:%Y-%m-%d %H:%M}"
