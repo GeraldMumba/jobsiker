@@ -442,6 +442,42 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(source.last_success_at, previous_success)
         self.assertIsNotNone(log.finished_at)
 
+    def test_malformed_feed_with_entries_imports_them_but_does_not_mark_sync_successful(self):
+        previous_success = timezone.now() - timedelta(days=1)
+        source = OpportunitySource.objects.create(
+            name="University opportunities",
+            feed_url="https://example.org/feed.xml",
+            category=self.category,
+            last_success_at=previous_success,
+        )
+        response = SimpleNamespace(
+            status_code=200,
+            content=b"<feed>",
+            raise_for_status=lambda: None,
+        )
+        parsed = SimpleNamespace(
+            bozo=True,
+            bozo_exception=ValueError("malformed XML near closing tag"),
+            entries=[
+                {"title": "Recovered listing", "link": "https://example.org/recovered", "summary": "Details"},
+            ],
+        )
+        with (
+            patch("opportunities.management.commands.sync_opportunity_sources.safe_feed_url", return_value=source.feed_url),
+            patch("opportunities.management.commands.sync_opportunity_sources.requests.get", return_value=response),
+            patch("opportunities.management.commands.sync_opportunity_sources.feedparser.parse", return_value=parsed),
+        ):
+            counts = SyncOpportunitySourcesCommand().sync_source(source)
+
+        source.refresh_from_db()
+        log = SourceSyncLog.objects.get(source=source)
+        self.assertEqual(counts, {"created": 1, "updated": 0, "skipped": 0})
+        self.assertTrue(Opportunity.objects.filter(source_url="https://example.org/recovered").exists())
+        self.assertEqual(source.last_success_at, previous_success)
+        self.assertIn("malformed XML", source.last_error)
+        self.assertEqual(log.error, source.last_error)
+        self.assertEqual(log.created_count, 1)
+
     def test_clean_sync_updates_success_timestamp_and_clears_previous_error(self):
         previous_success = timezone.now() - timedelta(days=1)
         source = OpportunitySource.objects.create(
