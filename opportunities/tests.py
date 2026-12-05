@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
+from .models import Application, Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
 from .management.commands.sync_opportunity_sources import (
     Command as SyncOpportunitySourcesCommand,
     infer_opportunity_category, infer_opportunity_kind, is_valid_opportunity_url,
@@ -618,3 +618,119 @@ class OpportunityExpiryCommandTests(TestCase):
         call_command("expire_opportunities", stdout=output)
 
         self.assertIn("Expired 0 opportunity listing(s).", output.getvalue())
+
+
+
+class ApplicationTrackingTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Application test category")
+        self.opportunity = Opportunity.objects.create(
+            title="Graduate Software Developer",
+            organisation="Example Labs",
+            summary="A graduate software role.",
+            description="Role details.",
+            category=self.category,
+            source_name="Example Labs",
+            source_url="https://example.org/jobs/graduate-developer",
+            status=Opportunity.Status.PUBLISHED,
+            deadline=timezone.now() + timedelta(days=14),
+        )
+        self.user = get_user_model().objects.create_user(
+            username="applicant",
+            password="Strong-pass-123",
+        )
+
+    def test_application_tracking_requires_login(self):
+        response = self.client.post(
+            reverse("track_application", args=[self.opportunity.slug])
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Application.objects.exists())
+
+    def test_tracking_an_opportunity_creates_one_application(self):
+        self.client.login(username="applicant", password="Strong-pass-123")
+        response = self.client.post(
+            reverse("track_application", args=[self.opportunity.slug])
+        )
+        self.assertRedirects(response, reverse("application_list"))
+        application = Application.objects.get(user=self.user, opportunity=self.opportunity)
+        self.assertEqual(application.status, Application.Status.INTERESTED)
+        self.assertIsNone(application.applied_at)
+
+    def test_tracking_the_same_opportunity_twice_does_not_duplicate_application(self):
+        self.client.login(username="applicant", password="Strong-pass-123")
+        url = reverse("track_application", args=[self.opportunity.slug])
+        self.client.post(url)
+        self.client.post(url)
+        self.assertEqual(
+            Application.objects.filter(user=self.user, opportunity=self.opportunity).count(),
+            1,
+        )
+
+    def test_application_status_update_sets_applied_timestamp(self):
+        application = Application.objects.create(
+            user=self.user,
+            opportunity=self.opportunity,
+            status=Application.Status.PREPARING,
+        )
+        self.client.login(username="applicant", password="Strong-pass-123")
+        response = self.client.post(
+            reverse("update_application", args=[application.pk]),
+            {"status": Application.Status.APPLIED, "notes": "Submitted my application."},
+        )
+        self.assertRedirects(response, reverse("application_list"))
+        application.refresh_from_db()
+        self.assertEqual(application.status, Application.Status.APPLIED)
+        self.assertEqual(application.notes, "Submitted my application.")
+        self.assertIsNotNone(application.applied_at)
+
+    def test_user_cannot_update_another_users_application(self):
+        other_user = get_user_model().objects.create_user(
+            username="another-applicant",
+            password="Strong-pass-456",
+        )
+        application = Application.objects.create(
+            user=other_user,
+            opportunity=self.opportunity,
+        )
+        self.client.login(username="applicant", password="Strong-pass-123")
+        response = self.client.post(
+            reverse("update_application", args=[application.pk]),
+            {"status": Application.Status.APPLIED, "notes": "Not mine."},
+        )
+        self.assertEqual(response.status_code, 404)
+        application.refresh_from_db()
+        self.assertEqual(application.status, Application.Status.INTERESTED)
+        self.assertEqual(application.notes, "")
+
+    def test_application_list_shows_only_the_signed_in_users_applications(self):
+        other_user = get_user_model().objects.create_user(
+            username="another-applicant",
+            password="Strong-pass-456",
+        )
+        Application.objects.create(user=self.user, opportunity=self.opportunity)
+        other_opportunity = Opportunity.objects.create(
+            title="Another graduate role",
+            organisation="Other Labs",
+            summary="Another role.",
+            description="Role details.",
+            category=self.category,
+            source_name="Other Labs",
+            source_url="https://example.org/jobs/other-graduate-role",
+            status=Opportunity.Status.PUBLISHED,
+        )
+        Application.objects.create(user=other_user, opportunity=other_opportunity)
+
+        self.client.login(username="applicant", password="Strong-pass-123")
+        response = self.client.get(reverse("application_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.opportunity.title)
+        self.assertNotContains(response, other_opportunity.title)
+
+    def test_tracking_is_post_only(self):
+        self.client.login(username="applicant", password="Strong-pass-123")
+        response = self.client.get(
+            reverse("track_application", args=[self.opportunity.slug])
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Application.objects.exists())
