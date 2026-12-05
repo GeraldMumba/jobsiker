@@ -135,13 +135,13 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Hackathons & Competitions"
     elif re.search(r"\b(conference|workshop|seminar|summit|webinar|meetup)\b", content):
         category_name = "Events & Conferences"
-    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|artificial intelligence|computer science|programmer|developer)\b", content):
+    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|data analytics|data analyst|data specialist|artificial intelligence|\bai\b|computer science|programmer|developer|information and telecommunication technology|information management systems and technology|telecommunication technologies|post-quantum cryptography|cryptography|geospatial information)\b", content):
         category_name = "Computer Science & IT"
     elif re.search(r"\b(engineer(?:ing)?|civil works|mechanical|electrical engineering)\b", content):
         category_name = "Engineering"
     elif re.search(r"\b(health(?:care)?|medical|medicine|nurse|nursing|clinical|public health|epidemiology)\b", content):
         category_name = "Healthcare & Nursing"
-    elif re.search(r"\b(finance|account(?:ing|ancy)?|audit|banking|business|economics|procurement)\b", content):
+    elif re.search(r"\b(finance|account(?:ing|ancy)?|audit|banking|business|economics|economist|macroeconomic|fiscal|procurement)\b", content):
         category_name = "Business & Finance"
     elif re.search(r"\b(education|teacher|teaching|academic|research|learning)\b", content):
         category_name = "Education & Research"
@@ -149,9 +149,9 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Public Service & Administration"
     elif re.search(r"\b(legal affairs|legal officer|lawyer|jurisprudence|legal)\b", content):
         category_name = "Law & Governance"
-    elif re.search(r"\b(humanitarian affairs|humanitarian|political affairs|peacebuilding|public administration|programme management|economic affairs)\b", content):
+    elif re.search(r"\b(humanitarian affairs|humanitarian|political affairs|peacebuilding|public administration|programme management|economic affairs|social affairs|sustainable development)\b", content):
         category_name = "Humanitarian & Development"
-    elif re.search(r"\b(logistics|supply chain|movement control|transportation|fleet management)\b", content):
+    elif re.search(r"\b(logistics|supply chain|movement control|transportation|fleet management|air operations|aviation)\b", content):
         category_name = "Logistics & Transport"
     elif re.search(r"\b(environmental affairs|environment officer|environment|climate change|sustainability|biodiversity)\b", content):
         category_name = "Environment & Sustainability"
