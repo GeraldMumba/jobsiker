@@ -83,6 +83,12 @@ class OpportunitySourceTests(TestCase):
             "Computer Science & IT",
             "Business & Finance",
             "Engineering",
+            "Public Service & Administration",
+            "Law & Governance",
+            "Humanitarian & Development",
+            "Logistics & Transport",
+            "Environment & Sustainability",
+            "Security & Safety",
         ):
             Category.objects.create(name=name)
 
@@ -131,6 +137,34 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(metadata["Duty Station"], "NEW YORK")
         self.assertEqual(metadata["Posted Date"], "11/03/2026 00:00:00 AM (New York time)")
         self.assertEqual(metadata["Deadline"], "12/18/2026 23:59:59 PM (New York time)")
+
+    def test_category_classifier_maps_un_job_families(self):
+        cases = (
+            ({"Job Family": "Administration"}, "Public Service & Administration"),
+            ({"Job Family": "Legal Affairs"}, "Law & Governance"),
+            ({"Job Family": "Humanitarian Affairs"}, "Humanitarian & Development"),
+            ({"Job Network": "Logistics, Transportation and Supply Chain"}, "Logistics & Transport"),
+            ({"Job Family": "Environmental Affairs"}, "Environment & Sustainability"),
+            ({"Job Family": "Security"}, "Security & Safety"),
+        )
+        for metadata, expected_name in cases:
+            with self.subTest(metadata=metadata):
+                category = infer_opportunity_category(
+                    self.category, {"title": "Associate Officer", "summary": ""}, metadata
+                )
+                self.assertEqual(category.name, expected_name)
+
+    def test_un_metadata_does_not_treat_next_label_as_missing_level_value(self):
+        entry = {
+            "summary": (
+                "Level : Job ID : 288899 Job Network : Management and Administration "
+                "Job Family : Human Resources Department/Office : United Nations"
+            )
+        }
+        metadata = un_metadata(entry)
+        self.assertNotIn("Level", metadata)
+        self.assertEqual(metadata["Job ID"], "288899")
+        self.assertEqual(metadata["Job Family"], "Human Resources")
 
     def test_un_feed_dates_are_timezone_aware_and_use_calendar_dates(self):
         posted = un_feed_date("11/03/2026 00:00:00 AM (New York time)")
