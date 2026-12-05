@@ -130,11 +130,11 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Events & Conferences"
     elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|artificial intelligence|computer science|programmer|developer)\b", content):
         category_name = "Computer Science & IT"
-    elif re.search(r"\b(engineer|engineering|civil works|mechanical|electrical engineering)\b", content):
+    elif re.search(r"\b(engineer(?:ing)?|civil works|mechanical|electrical engineering)\b", content):
         category_name = "Engineering"
-    elif re.search(r"\b(health|medical|medicine|nurs|clinical|public health|epidemiology)\b", content):
+    elif re.search(r"\b(health(?:care)?|medical|medicine|nurse|nursing|clinical|public health|epidemiology)\b", content):
         category_name = "Healthcare & Nursing"
-    elif re.search(r"\b(finance|account|audit|banking|business|economics|procurement)\b", content):
+    elif re.search(r"\b(finance|account(?:ing|ancy)?|audit|banking|business|economics|procurement)\b", content):
         category_name = "Business & Finance"
     elif re.search(r"\b(education|teacher|teaching|academic|research|learning)\b", content):
         category_name = "Education & Research"
