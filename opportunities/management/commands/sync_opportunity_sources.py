@@ -1,3 +1,4 @@
+import hashlib
 import ipaddress
 import socket
 from datetime import datetime, timezone as dt_timezone
@@ -95,7 +96,7 @@ class Command(BaseCommand):
                 should_publish = bool(source.trusted_source and source.auto_publish)
                 defaults = {
                     "title": title[:220],
-                    "slug": f"{safe_slug}-{abs(hash(link)) % 10000000}",
+                    "slug": f"{safe_slug}-{hashlib.sha256(link.encode(\"utf-8\")).hexdigest()[:10]}",
                     "organisation": source.name,
                     "summary": summary,
                     "description": summary,
