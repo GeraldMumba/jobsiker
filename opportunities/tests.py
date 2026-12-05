@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
 from .management.commands.sync_opportunity_sources import (
-    infer_opportunity_kind, safe_feed_url, un_feed_date, un_metadata, upsert_opportunity,
+    infer_opportunity_category, infer_opportunity_kind, safe_feed_url, un_feed_date, un_metadata, upsert_opportunity,
 )
 
 
@@ -77,7 +77,14 @@ class OpportunityDirectoryTests(TestCase):
 
 class OpportunitySourceTests(TestCase):
     def setUp(self):
-        self.category = Category.objects.create(name="Technology")
+        self.category = Category.objects.create(name="Other Opportunities")
+        for name in (
+            "Internships & Graduate",
+            "Computer Science & IT",
+            "Business & Finance",
+            "Engineering",
+        ):
+            Category.objects.create(name=name)
 
     def test_mixed_feed_internship_entries_are_classified_as_internships(self):
         entry = {
@@ -88,6 +95,23 @@ class OpportunitySourceTests(TestCase):
             infer_opportunity_kind(Opportunity.Kind.JOB, entry),
             Opportunity.Kind.INTERNSHIP,
         )
+
+    def test_category_classifier_routes_internships_to_internship_category(self):
+        entry = {"title": "Intern - Data Analysis", "summary": "Student placement"}
+        category = infer_opportunity_category(self.category, entry)
+        self.assertEqual(category.name, "Internships & Graduate")
+
+    def test_category_classifier_uses_un_job_family_metadata(self):
+        entry = {"title": "Finance and Budget Officer", "summary": "Full-time position"}
+        category = infer_opportunity_category(
+            self.category, entry, {"Job Family": "Finance"}
+        )
+        self.assertEqual(category.name, "Business & Finance")
+
+    def test_category_classifier_falls_back_when_signal_is_unclear(self):
+        entry = {"title": "Consultant", "summary": "International assignment"}
+        category = infer_opportunity_category(self.category, entry)
+        self.assertEqual(category, self.category)
 
     def test_un_feed_metadata_extracts_department_location_level_and_dates(self):
         entry = {
