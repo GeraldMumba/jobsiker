@@ -149,6 +149,8 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Business & Finance"
     elif re.search(r"\b(environmental affairs officer|environmental affairs|environment officer|environment|climate change|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience)\b", title_text) or family == "environmental affairs":
         category_name = "Environment & Sustainability"
+    elif re.search(r"\bchild protection\b", title_text):
+        category_name = "Humanitarian & Development"
     elif re.search(r"\b(human rights|human rights affairs|legal affairs|legal officer|lawyer|jurisprudence)\b", title_text) or family in {"human rights affairs", "legal affairs"}:
         category_name = "Law & Governance"
     elif re.search(r"\b(political affairs|political affairs officer|child protection)\b", title_text) or family == "political affairs":
