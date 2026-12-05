@@ -120,23 +120,23 @@ def infer_opportunity_category(default_category, entry, metadata=None):
 
     if infer_opportunity_kind(Opportunity.Kind.JOB, entry) == Opportunity.Kind.INTERNSHIP:
         category_name = "Internships & Graduate"
-    elif re.search(r"\\b(scholarship|bursary|tuition award)\\b", content):
+    elif re.search(r"\b(scholarship|bursary|tuition award)\b", content):
         category_name = "Scholarships & Grants"
-    elif re.search(r"\\b(grant|grant funding|funding opportunity|fellowship)\\b", content):
+    elif re.search(r"\b(grant|grant funding|funding opportunity|fellowship)\b", content):
         category_name = "Scholarships & Grants"
-    elif re.search(r"\\b(hackathon|buildathon|coding challenge|innovation challenge|competition)\\b", content):
+    elif re.search(r"\b(hackathon|buildathon|coding challenge|innovation challenge|competition)\b", content):
         category_name = "Hackathons & Competitions"
-    elif re.search(r"\\b(conference|workshop|seminar|summit|webinar|meetup)\\b", content):
+    elif re.search(r"\b(conference|workshop|seminar|summit|webinar|meetup)\b", content):
         category_name = "Events & Conferences"
-    elif re.search(r"\\b(software|information technology|\bit\b|cybersecurity|data science|artificial intelligence|computer science|programmer|developer)\\b", content):
+    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|artificial intelligence|computer science|programmer|developer)\b", content):
         category_name = "Computer Science & IT"
-    elif re.search(r"\\b(engineer|engineering|civil works|mechanical|electrical engineering)\\b", content):
+    elif re.search(r"\b(engineer|engineering|civil works|mechanical|electrical engineering)\b", content):
         category_name = "Engineering"
-    elif re.search(r"\\b(health|medical|medicine|nurs|clinical|public health|epidemiology)\\b", content):
+    elif re.search(r"\b(health|medical|medicine|nurs|clinical|public health|epidemiology)\b", content):
         category_name = "Healthcare & Nursing"
-    elif re.search(r"\\b(finance|account|audit|banking|business|economics|procurement)\\b", content):
+    elif re.search(r"\b(finance|account|audit|banking|business|economics|procurement)\b", content):
         category_name = "Business & Finance"
-    elif re.search(r"\\b(education|teacher|teaching|academic|research|learning)\\b", content):
+    elif re.search(r"\b(education|teacher|teaching|academic|research|learning)\b", content):
         category_name = "Education & Research"
     else:
         return default_category
@@ -228,7 +228,7 @@ class Command(BaseCommand):
                         for label in ("Level", "Job Family", "Job Network", "Recruitment Type", "Posted Date", "Deadline")
                         if metadata.get(label)
                     )
-                description = "\\n".join(detail_lines)
+                description = "\n".join(detail_lines)
                 summary = raw_summary[:320]
                 safe_slug = slugify(title)[:220] or "opportunity"
                 link_hash = hashlib.sha256(link.encode("utf-8")).hexdigest()[:10]
