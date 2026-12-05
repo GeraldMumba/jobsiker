@@ -45,7 +45,30 @@ npm run build:css
 
 During development, use `npm run watch:css` in a separate terminal.
 
-## Opportunity source syncing\n\n1. Sign in to Django admin and create an **Opportunity source** with its official RSS/Atom HTTPS feed URL.\n2. Choose a default category, opportunity type, and country. Sources are inactive/untrusted by default in policy: review the publisher before enabling it.\n3. Run `python manage.py sync_opportunity_sources` to fetch configured active feeds. Use `--source \"Publisher name\"` to sync one source.\n4. Imported entries are drafts by default. Only manually reviewed trusted sources with `auto_publish` enabled can publish automatically. Review imported descriptions and application links before publishing.\n\nThe importer blocks non-HTTPS feeds, private/reserved destination IPs, and redirects. It does not scrape arbitrary job-board pages. RSS fields do not reliably include application deadlines, so missing deadlines stay blank rather than being guessed. Run `python manage.py expire_opportunities` periodically to expire known past-deadline listings.\n\n## Environment
+## Opportunity source syncing
+
+1. Review a publisher and locate its official RSS/Atom feed.
+2. In Django admin, create an **Opportunity source** with that HTTPS feed URL.
+3. Select a default category, opportunity type, and country. Keep the source untrusted and auto-publishing disabled until you have reviewed sample entries.
+4. Run `python manage.py sync_opportunity_sources` to fetch active sources. Use `--source "Publisher name"` to sync one source.
+5. Review imported records in Django admin before publishing them.
+
+### Candidate feeds to evaluate
+
+These are discovery candidates, not pre-approved sources. Add them manually in admin, test a sync, inspect the resulting links and content, and keep auto-publishing disabled until quality has been established.
+
+| Publisher | Feed URL | Suggested type / country |
+|---|---|---|
+| United Nations Careers | `https://careers.un.org/jobfeed?isPage=true` | Job / International |
+| Hackalendar | `https://hackalendar.com/feed.xml` | Hackathon / International |
+
+The UN publishes a job-openings RSS feed. Hackalendar documents an upcoming-hackathons RSS feed and asks integrators to link to the event organiser's registration page. Hackalendar data is provided as-is, so listings still need review. See [UN Careers](https://careers.un.org/jobfeed?isPage=true) and [Hackalendar API and feeds](https://hackalendar.com/api).
+
+Zambia's Government Recruitment Portal is a useful official destination, but no supported RSS/API feed has been confirmed for this integration. Do not enter its normal vacancies page as a feed URL. Link users to the official portal or use a manual review workflow until a supported integration is available: https://jobs.grz.gov.zm/en-US/.
+
+The importer blocks non-HTTPS feeds, private/reserved destination IPs, and redirects. It does not scrape arbitrary job-board pages. RSS fields do not reliably include application deadlines, so missing deadlines stay blank rather than being guessed. Run `python manage.py expire_opportunities` periodically to expire known past-deadline listings.
+
+## Environment
 
 See `.env.example`. Never commit real credentials, API keys, or production secrets.
 
