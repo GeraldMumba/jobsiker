@@ -27,11 +27,12 @@ source .venv/bin/activate
 pip install -r requirements/dev.txt
 cp .env.example .env
 python manage.py migrate
+python manage.py seed_categories
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000. The admin is at http://127.0.0.1:8000/admin/.
+Run `python manage.py seed_categories` to create the starter categories, then open http://127.0.0.1:8000. The admin is at http://127.0.0.1:8000/admin/. The directory intentionally starts without fabricated listings; add real opportunities through the admin or future source integrations.
 
 ## Frontend assets
 
