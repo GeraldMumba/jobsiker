@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
-from .management.commands.sync_opportunity_sources import safe_feed_url, upsert_opportunity
+from .management.commands.sync_opportunity_sources import infer_opportunity_kind, safe_feed_url, upsert_opportunity
 
 
 class OpportunityDirectoryTests(TestCase):
@@ -76,6 +76,23 @@ class OpportunityDirectoryTests(TestCase):
 class OpportunitySourceTests(TestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Technology")
+
+    def test_mixed_feed_internship_entries_are_classified_as_internships(self):
+        entry = {
+            "title": "Intern - Data Analysis",
+            "summary": "Recruitment Type: Intern. Duty Station: Nairobi.",
+        }
+        self.assertEqual(
+            infer_opportunity_kind(Opportunity.Kind.JOB, entry),
+            Opportunity.Kind.INTERNSHIP,
+        )
+
+    def test_non_internship_entry_keeps_configured_kind(self):
+        entry = {"title": "Data Analyst", "summary": "Full-time position."}
+        self.assertEqual(
+            infer_opportunity_kind(Opportunity.Kind.JOB, entry),
+            Opportunity.Kind.JOB,
+        )
 
     def test_new_source_is_not_trusted_or_auto_published(self):
         source = OpportunitySource.objects.create(
