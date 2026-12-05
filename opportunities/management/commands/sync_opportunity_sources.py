@@ -137,9 +137,11 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Scholarships & Grants"
     elif re.search(r"\b(hackathon|buildathon|coding challenge|innovation challenge|competition)\b", content):
         category_name = "Hackathons & Competitions"
-    elif re.search(r"\b(conference|workshop|seminar|summit|webinar|meetup)\b", content):
+    # Event words in UN network metadata (e.g. "Public Information and Conference Management")
+    # describe the organisation, not the vacancy. Only classify event-like titles here.
+    elif re.search(r"\b(conference|workshop|seminar|summit|webinar|meetup)\b", title_text):
         category_name = "Events & Conferences"
-    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|data analytics|data analyst|data specialist|artificial intelligence|\bai\b|computer science|programmer|developer|information and telecommunication technology|information management systems and technology|telecommunication technolog(?:y|ies)|post-quantum cryptography|cryptography|digital forensics?|geospatial information)\b", content):
+    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|data analytics|data analysis|data analyst|data specialist|artificial intelligence|\bai\b|computer science|programmer|developer|information and telecommunication technology|information management systems and technology|telecommunication technolog(?:y|ies)|post-quantum cryptography|cryptography|digital forensics?|geospatial information)\b", content):
         category_name = "Computer Science & IT"
     elif re.search(r"\b(engineer(?:ing)?|civil works|mechanical|electrical engineering)\b", content):
         category_name = "Engineering"
@@ -147,7 +149,7 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Healthcare & Nursing"
     elif re.search(r"\b(macroeconomic|macroecon[oó]mic|fiscal|account(?:ing|ancy)?|audit|banking|finance|financial|economist|economics|precios|salarios|comercio exterior)\b", title_text):
         category_name = "Business & Finance"
-    elif re.search(r"\b(environmental affairs officer|environmental affairs|environment officer|environment|climate change|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience)\b", title_text) or family == "environmental affairs":
+    elif re.search(r"\b(environmental affairs officer|environmental affairs|environment officer|environment|climate change|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience|energy efficiency|renewable energy|clean energy|energy transition)\b", title_text) or family == "environmental affairs":
         category_name = "Environment & Sustainability"
     elif re.search(r"\badministrative assistant\b", title_text):
         category_name = "Public Service & Administration"
@@ -159,7 +161,7 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Humanitarian & Development"
     elif family == "investigation" or re.search(r"\binvestigator\b", title_text):
         category_name = "Security & Safety"
-    elif re.search(r"\b(education|teacher|teaching|academic|research|learning|statistics|statistician)\b", title_text) or family in {"statistics", "education"}:
+    elif re.search(r"\b(education|teacher|teaching|academic|research|learning|statistics|statistician|translator|translation|language assistant|language teacher|scientific coordinator)\b", title_text) or family in {"statistics", "education", "language"}:
         category_name = "Education & Research"
     elif re.search(r"\b(administration|administrative|human resources|hr|ombudsman|office management|operations and resource management)\b", content):
         category_name = "Public Service & Administration"
