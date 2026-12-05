@@ -387,7 +387,7 @@ class OpportunitySourceTests(TestCase):
             patch("opportunities.management.commands.sync_opportunity_sources.feedparser.parse", return_value=parsed),
             patch(
                 "opportunities.management.commands.sync_opportunity_sources.upsert_opportunity",
-                side_effect=[(object(), True), RuntimeError("simulated entry failure")],
+                side_effect=[(object(), True, False), RuntimeError("simulated entry failure")],
             ),
         ):
             counts = SyncOpportunitySourcesCommand().sync_source(source)
