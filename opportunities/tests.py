@@ -1,0 +1,51 @@
+from datetime import timedelta
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+from .models import Bookmark, Category, Opportunity
+
+
+class OpportunityDirectoryTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Computer Science")
+        self.opportunity = Opportunity.objects.create(
+            title="Junior Python Developer", organisation="Example Labs",
+            summary="Build useful software with a small team.", description="Role details.",
+            category=self.category, kind=Opportunity.Kind.JOB, country="Zambia",
+            source_name="Example Labs careers", source_url="https://example.com/careers/python",
+            application_url="https://example.com/apply/python",
+            deadline=timezone.now() + timedelta(days=14), status=Opportunity.Status.PUBLISHED,
+        )
+
+    def test_home_page_loads(self):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "JobSiker")
+
+    def test_active_listing_appears_in_directory(self):
+        response = self.client.get(reverse("opportunity_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Junior Python Developer")
+
+    def test_expired_listing_is_not_publicly_visible(self):
+        self.opportunity.deadline = timezone.now() - timedelta(days=1)
+        self.opportunity.save()
+        response = self.client.get(reverse("opportunity_list"))
+        self.assertNotContains(response, "Junior Python Developer")
+
+    def test_search_filters_by_title(self):
+        response = self.client.get(reverse("opportunity_list"), {"q": "Python"})
+        self.assertContains(response, "Junior Python Developer")
+        response = self.client.get(reverse("opportunity_list"), {"q": "Nursing"})
+        self.assertNotContains(response, "Junior Python Developer")
+
+    def test_bookmark_requires_login(self):
+        response = self.client.post(reverse("toggle_bookmark", args=[self.opportunity.slug]))
+        self.assertEqual(response.status_code, 302)
+
+    def test_user_can_save_opportunity(self):
+        user = get_user_model().objects.create_user(username="gerald", password="Strong-pass-123")
+        self.client.login(username="gerald", password="Strong-pass-123")
+        self.client.post(reverse("toggle_bookmark", args=[self.opportunity.slug]))
+        self.assertEqual(Bookmark.objects.filter(user=user, opportunity=self.opportunity).count(), 1)
