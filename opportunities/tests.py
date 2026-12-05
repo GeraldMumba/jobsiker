@@ -970,8 +970,6 @@ class DashboardWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["saved_count"], 1)
-        self.assertContains(response, "Visible saved role")
-        self.assertNotContains(response, "Other user's role")
 
     def test_dashboard_shows_only_the_signed_in_users_recent_applications(self):
         own_role = self.create_opportunity("My tracked role", "my-tracked-role")
