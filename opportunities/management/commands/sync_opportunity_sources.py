@@ -141,7 +141,7 @@ def infer_opportunity_category(default_category, entry, metadata=None):
     # describe the organisation, not the vacancy. Only classify event-like titles here.
     elif re.search(r"\b(conference|workshop|seminar|summit|webinar|meetup)\b", title_text):
         category_name = "Events & Conferences"
-    elif re.search(r"\b(environmental affairs officer|environmental affairs|environment officer|environment|climate change|climat|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience|energy efficiency|renewable energy|clean energy|energy transition)\b", title_text) or family == "environmental affairs":
+    elif re.search(r"\b(environmental affairs officer|environmental affairs|environmental assessment|environmental monitoring|environmental data|environment officer|environment|climate change|climat|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience|energy efficiency|renewable energy|clean energy|energy transition)\b", title_text) or family == "environmental affairs":
         category_name = "Environment & Sustainability"
     elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|data analytics|data analysis|data analyst|data specialist|artificial intelligence|\bai\b|computer science|programmer|developer|information and telecommunication technology|information management systems and technology|telecommunication technolog(?:y|ies)|post-quantum cryptography|cryptography|digital forensics?|geospatial information)\b", content):
         category_name = "Computer Science & IT"
