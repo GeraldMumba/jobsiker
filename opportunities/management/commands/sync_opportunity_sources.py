@@ -59,21 +59,20 @@ def un_metadata(entry):
         "Level", "Job ID", "Job Network", "Job Family", "Department/Office",
         "Duty Station", "Staffing Exercise", "Recruitment Type", "Posted Date", "Deadline",
     )
-    # Treat every known label as a boundary, including labels that appear
-    # earlier in this tuple. Some feed entries omit Level or reorder fields.
+    # Use a lookahead for the next label instead of consuming its leading
+    # whitespace. This also handles entries where a field is empty, e.g.
+    # "Level : Job ID : 288899", without swallowing the following label.
     label_pattern = "|".join(re.escape(item) for item in sorted(labels, key=len, reverse=True))
-    matches = list(re.finditer(
-        rf"(?:^|\s)({label_pattern})\s*:\s*",
-        text,
+    field_pattern = re.compile(
+        rf"(?<!\\w)(?P<label>{label_pattern})\\s*:\\s*"
+        rf"(?P<value>.*?)(?=(?<!\\w)(?:{label_pattern})\\s*:|$)",
         flags=re.IGNORECASE,
-    ))
-    metadata = {}
+    )
     canonical = {label.lower(): label for label in labels}
-    for index, match in enumerate(matches):
-        label = canonical[match.group(1).lower()]
-        value_start = match.end()
-        value_end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        value = " ".join(text[value_start:value_end].split()).strip(" ;")
+    metadata = {}
+    for match in field_pattern.finditer(text):
+        label = canonical[match.group("label").lower()]
+        value = " ".join(match.group("value").split()).strip(" ;")
         if value and value.lower() != "undefined":
             metadata[label] = value
     return metadata
