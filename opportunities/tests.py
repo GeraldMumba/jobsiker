@@ -4,7 +4,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
-from .management.commands.sync_opportunity_sources import (\n    infer_opportunity_kind, safe_feed_url, un_feed_date, un_metadata, upsert_opportunity,\n)
+from .management.commands.sync_opportunity_sources import (
+    infer_opportunity_kind, safe_feed_url, un_feed_date, un_metadata, upsert_opportunity,
+)
 
 
 class OpportunityDirectoryTests(TestCase):
