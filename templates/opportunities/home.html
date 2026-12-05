@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Find jobs, internships & opportunities{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-glow"></div><div class="hero-inner">
+    <div class="hero-copy"><div class="eyebrow eyebrow-light"><span class="pulse-dot"></span> YOUR OPPORTUNITY STARTS HERE</div>
+      <h1>Find the work.<br><em>Build the future.</em></h1>
+      <p class="hero-lead">One place for jobs, internships, scholarships and experiences that move your life forward — in Zambia and around the world.</p>
+      <form class="hero-search" action="{% url 'opportunity_list' %}" method="get"><span class="search-icon">⌕</span><input name="q" aria-label="Search opportunities" placeholder="Role, skill, organisation or keyword"><select name="country" aria-label="Country"><option value="">Anywhere</option><option value="Zambia">Zambia</option><option value="South Africa">South Africa</option><option value="Remote">Remote</option></select><button type="submit">Explore <span>→</span></button></form>
+      <div class="hero-meta"><span>✦ Curated opportunities</span><span>◎ Source-linked listings</span><span>↗ Made for your next step</span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-orb"><span>YOUR<br><b>NEXT</b><br>MOVE<span class="orb-period">.</span></span></div><div class="float-card float-top"><span class="float-icon">✳</span><span><b>Think bigger</b><small>Opportunities without borders</small></span></div><div class="float-card float-bottom"><span class="float-icon float-green">↗</span><span><b>Make it happen</b><small>One discovery at a time</small></span></div></div>
+  </div><div class="hero-bottom"><span>START LOCAL. THINK GLOBAL.</span><span>JOBS · LEARNING · FUNDING · COMMUNITY</span></div>
+</section>
+<section class="trust-strip"><div><strong>01</strong><span>Discover opportunities<br><small>Across industries and borders</small></span></div><div><strong>02</strong><span>Know the source<br><small>Original links and clear details</small></span></div><div><strong>03</strong><span>Stay organised<br><small>Save and track your next steps</small></span></div></section>
+<section class="section-block">
+  <div class="section-heading"><div><span class="eyebrow">EXPLORE YOUR POSSIBILITIES</span><h2>There is more than one way <em>forward.</em></h2><p>Find the opportunity that fits where you are — and where you want to go.</p></div><a class="text-link" href="{% url 'opportunity_list' %}">Explore all <span>↗</span></a></div>
+  <div class="category-grid">{% for category in categories %}<a class="category-card" href="{% url 'category_detail' category.slug %}"><span class="category-icon">{{ category.icon }}</span><span><b>{{ category.name }}</b><small>{{ category.description|default:"Explore opportunities" }}</small></span><span class="category-arrow">↗</span></a>{% empty %}<div class="empty-note">Opportunity categories are being prepared. Check back soon.</div>{% endfor %}</div>
+</section>
+<section class="section-block section-muted"><div class="section-heading"><div><span class="eyebrow">FRESH POSSIBILITIES</span><h2>Opportunities worth <em>a closer look.</em></h2><p>Listings published by their original organisations. Always check the source before applying.</p></div><a class="text-link" href="{% url 'opportunity_list' %}">View directory <span>↗</span></a></div>
+  <div class="opportunity-grid">{% for opportunity in latest_opportunities %}{% include "opportunities/partials/card.html" %}{% empty %}<div class="empty-state"><span class="empty-symbol">✳</span><h3>Your next opportunity belongs here.</h3><p>We're setting up the directory. New listings will appear here once they have been added and reviewed.</p><a href="{% url 'opportunity_list' %}" class="text-link">Explore the directory →</a></div>{% endfor %}</div>
+</section>
+<section class="cta-band"><div><span class="eyebrow eyebrow-light">YOUR JOURNEY, YOUR WAY</span><h2>Make every opportunity<br>count.</h2><p>Create your free workspace to save opportunities and keep your applications on track.</p></div><a class="button button-light" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'signup' %}{% endif %}">Build your workspace <span>↗</span></a></section>
+{% endblock %}
