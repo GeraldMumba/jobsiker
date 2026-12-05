@@ -65,7 +65,7 @@ class Migration(migrations.Migration):
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 ("category", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="opportunities", to="opportunities.category")),
             ],
-            options={"ordering": ["-is_featured", "-published_at", "-created_at"], "indexes": [models.Index(fields=["status", "kind", "deadline"], name="opportunities_status_9a7c41_idx"), models.Index(fields=["country", "status"], name="opportunities_country_41b5a1_idx")]},
+            options={"ordering": ["-is_featured", "-published_at", "-created_at"], "indexes": [models.Index(fields=["status", "kind", "deadline"], name="opp_status_kind_deadline_idx"), models.Index(fields=["country", "status"], name="opp_country_status_idx")]},
         ),
         migrations.CreateModel(
             name="Bookmark",
