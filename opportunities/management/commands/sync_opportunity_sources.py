@@ -1,4 +1,5 @@
 import hashlib
+from html import unescape
 import ipaddress
 import re
 import socket
@@ -44,7 +45,7 @@ def entry_datetime(entry):
 def un_summary(entry):
     """Return the feed summary as readable plain text."""
     raw = entry.get("summary", "") or ""
-    return " ".join(strip_tags(raw).replace("\xa0", " ").split())
+    return " ".join(unescape(strip_tags(raw)).replace("\xa0", " ").split())
 
 
 def un_metadata(entry):
