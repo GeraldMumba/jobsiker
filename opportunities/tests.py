@@ -734,3 +734,112 @@ class ApplicationTrackingTests(TestCase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Application.objects.exists())
+
+
+class BookmarkWorkflowTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Bookmark test category")
+        self.opportunity = Opportunity.objects.create(
+            title="Junior Backend Developer",
+            organisation="Example Systems",
+            summary="A backend development role.",
+            description="Role details.",
+            category=self.category,
+            source_name="Example Systems",
+            source_url="https://example.org/jobs/backend-developer",
+            status=Opportunity.Status.PUBLISHED,
+            deadline=timezone.now() + timedelta(days=14),
+        )
+        self.user = get_user_model().objects.create_user(
+            username="bookmark-user",
+            password="Strong-pass-123",
+        )
+
+    def test_saving_an_opportunity_redirects_to_its_detail_page_by_default(self):
+        self.client.login(username="bookmark-user", password="Strong-pass-123")
+        response = self.client.post(
+            reverse("toggle_bookmark", args=[self.opportunity.slug])
+        )
+        self.assertRedirects(
+            response,
+            reverse("opportunity_detail", args=[self.opportunity.slug]),
+        )
+
+    def test_toggling_a_bookmark_twice_removes_it(self):
+        self.client.login(username="bookmark-user", password="Strong-pass-123")
+        url = reverse("toggle_bookmark", args=[self.opportunity.slug])
+        self.client.post(url)
+        self.client.post(url)
+        self.assertFalse(
+            Bookmark.objects.filter(user=self.user, opportunity=self.opportunity).exists()
+        )
+
+    def test_bookmark_toggle_is_post_only(self):
+        self.client.login(username="bookmark-user", password="Strong-pass-123")
+        response = self.client.get(
+            reverse("toggle_bookmark", args=[self.opportunity.slug])
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Bookmark.objects.exists())
+
+    def test_saved_page_shows_only_the_signed_in_users_bookmarks(self):
+        other_user = get_user_model().objects.create_user(
+            username="other-bookmark-user",
+            password="Strong-pass-456",
+        )
+        Bookmark.objects.create(user=self.user, opportunity=self.opportunity)
+        other_opportunity = Opportunity.objects.create(
+            title="Other user's opportunity",
+            organisation="Other Systems",
+            summary="Another role.",
+            description="Role details.",
+            category=self.category,
+            source_name="Other Systems",
+            source_url="https://example.org/jobs/other-role",
+            status=Opportunity.Status.PUBLISHED,
+        )
+        Bookmark.objects.create(user=other_user, opportunity=other_opportunity)
+
+        self.client.login(username="bookmark-user", password="Strong-pass-123")
+        response = self.client.get(reverse("saved_opportunities"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.opportunity.title)
+        self.assertNotContains(response, other_opportunity.title)
+
+    def test_saved_page_excludes_unpublished_opportunities(self):
+        draft = Opportunity.objects.create(
+            title="Unpublished opportunity",
+            organisation="Example Systems",
+            summary="Draft role.",
+            description="Role details.",
+            category=self.category,
+            source_name="Example Systems",
+            source_url="https://example.org/jobs/unpublished-role",
+            status=Opportunity.Status.DRAFT,
+        )
+        Bookmark.objects.create(user=self.user, opportunity=draft)
+
+        self.client.login(username="bookmark-user", password="Strong-pass-123")
+        response = self.client.get(reverse("saved_opportunities"))
+        self.assertNotContains(response, draft.title)
+
+    def test_saved_page_excludes_opportunities_past_their_deadline(self):
+        Bookmark.objects.create(user=self.user, opportunity=self.opportunity)
+        Opportunity.objects.filter(pk=self.opportunity.pk).update(
+            deadline=timezone.now() - timedelta(days=1)
+        )
+
+        self.client.login(username="bookmark-user", password="Strong-pass-123")
+        response = self.client.get(reverse("saved_opportunities"))
+        self.assertNotContains(response, self.opportunity.title)
+
+    def test_external_next_url_is_rejected(self):
+        self.client.login(username="bookmark-user", password="Strong-pass-123")
+        response = self.client.post(
+            reverse("toggle_bookmark", args=[self.opportunity.slug]),
+            {"next": "https://attacker.example/"},
+        )
+        self.assertRedirects(
+            response,
+            reverse("opportunity_detail", args=[self.opportunity.slug]),
+        )
