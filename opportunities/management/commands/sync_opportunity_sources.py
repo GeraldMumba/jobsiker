@@ -329,6 +329,9 @@ class Command(BaseCommand):
                     error_summary += f"; and {len(entry_errors) - 10} more"
                 source.last_error = error_summary[:4000]
                 log.error = source.last_error
+            else:
+                source.last_error = ""
+                log.error = ""
             source.last_success_at = timezone.now()
             log.created_count = counts["created"]
             log.updated_count = counts["updated"]
