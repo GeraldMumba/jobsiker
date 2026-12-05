@@ -87,7 +87,13 @@ def category_detail(request, slug):
 @login_required
 def dashboard(request):
     applications = Application.objects.filter(user=request.user).select_related("opportunity", "opportunity__category")[:5]
-    saved_count = Bookmark.objects.filter(user=request.user).count()
+    saved_count = Bookmark.objects.filter(
+        user=request.user,
+        opportunity__status=Opportunity.Status.PUBLISHED,
+    ).filter(
+        Q(opportunity__deadline__isnull=True)
+        | Q(opportunity__deadline__gt=timezone.now())
+    ).count()
     application_count = Application.objects.filter(user=request.user).count()
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     return render(request, "opportunities/dashboard.html", {"applications": applications, "saved_count": saved_count, "application_count": application_count, "profile": profile})
@@ -158,7 +164,13 @@ def profile(request):
     form = UserProfileForm(request.POST or None, instance=profile)
     if request.method == "POST" and form.is_valid():
         profile = form.save()
-        profile.profile_completed = bool(profile.headline or profile.skills or profile.education or profile.experience)
+        profile.profile_completed = bool(
+            profile.headline
+            or profile.fields_of_interest
+            or profile.skills
+            or profile.education
+            or profile.experience
+        )
         profile.save(update_fields=["profile_completed"])
         messages.success(request, "Your career profile has been saved.")
         return redirect("profile")
