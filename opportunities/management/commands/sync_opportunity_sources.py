@@ -59,15 +59,23 @@ def un_metadata(entry):
         "Level", "Job ID", "Job Network", "Job Family", "Department/Office",
         "Duty Station", "Staffing Exercise", "Recruitment Type", "Posted Date", "Deadline",
     )
+    # Treat every known label as a boundary, including labels that appear
+    # earlier in this tuple. Some feed entries omit Level or reorder fields.
+    label_pattern = "|".join(re.escape(item) for item in sorted(labels, key=len, reverse=True))
+    matches = list(re.finditer(
+        rf"(?:^|\\s)({label_pattern})\\s*:\\s*",
+        text,
+        flags=re.IGNORECASE,
+    ))
     metadata = {}
-    for index, label in enumerate(labels):
-        next_labels = "|".join(re.escape(item) for item in labels[index + 1:])
-        pattern = rf"(?:^|\s){re.escape(label)}\s*:\s*(.*?)(?=\s+(?:{next_labels})\s*:|$)"
-        match = re.search(pattern, text, flags=re.IGNORECASE)
-        if match:
-            value = " ".join(match.group(1).split()).strip(" ;")
-            if value and value.lower() != "undefined":
-                metadata[label] = value
+    canonical = {label.lower(): label for label in labels}
+    for index, match in enumerate(matches):
+        label = canonical[match.group(1).lower()]
+        value_start = match.end()
+        value_end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        value = " ".join(text[value_start:value_end].split()).strip(" ;")
+        if value and value.lower() != "undefined":
+            metadata[label] = value
     return metadata
 
 
@@ -138,6 +146,18 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Business & Finance"
     elif re.search(r"\b(education|teacher|teaching|academic|research|learning)\b", content):
         category_name = "Education & Research"
+    elif re.search(r"\b(administration|administrative|human resources|hr|ombudsman|office management)\b", content):
+        category_name = "Public Service & Administration"
+    elif re.search(r"\b(legal affairs|legal officer|lawyer|jurisprudence|legal)\b", content):
+        category_name = "Law & Governance"
+    elif re.search(r"\b(humanitarian affairs|humanitarian|political affairs|peacebuilding|public administration|programme management|economic affairs)\b", content):
+        category_name = "Humanitarian & Development"
+    elif re.search(r"\b(logistics|supply chain|movement control|transportation|fleet management)\b", content):
+        category_name = "Logistics & Transport"
+    elif re.search(r"\b(environmental affairs|environment officer|environment|climate change|sustainability|biodiversity)\b", content):
+        category_name = "Environment & Sustainability"
+    elif re.search(r"\b(security|safety|fire safety|conduct and discipline)\b", content):
+        category_name = "Security & Safety"
     else:
         return default_category
 
