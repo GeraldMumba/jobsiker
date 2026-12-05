@@ -49,7 +49,7 @@ def infer_opportunity_kind(default_kind, entry):
     title = strip_tags(entry.get("title", "")).strip()
     summary = strip_tags(entry.get("summary", "")).strip()
     content = " ".join((title, summary)).lower()
-    if re.search(r"\\bintern(?:ship)?\\b", content):
+    if re.search(r"\bintern(?:ship)?\b", content):
         return Opportunity.Kind.INTERNSHIP
     return default_kind
 
