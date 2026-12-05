@@ -93,6 +93,7 @@ class Command(BaseCommand):
                 summary = " ".join(summary.split())[:320]
                 published_at = entry_datetime(entry)
                 safe_slug = slugify(title)[:220] or "opportunity"
+                link_hash = hashlib.sha256(link.encode("utf-8")).hexdigest()[:10]
                 should_publish = bool(source.trusted_source and source.auto_publish)
                 defaults = {
                     "title": title[:220],
