@@ -97,7 +97,7 @@ class Command(BaseCommand):
                 should_publish = bool(source.trusted_source and source.auto_publish)
                 defaults = {
                     "title": title[:220],
-                    "slug": f"{safe_slug}-{hashlib.sha256(link.encode(\"utf-8\")).hexdigest()[:10]}",
+                    "slug": f"{safe_slug}-{link_hash}",
                     "organisation": source.name,
                     "summary": summary,
                     "description": summary,
