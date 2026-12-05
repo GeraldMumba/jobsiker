@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 import feedparser
 import requests
 from django.core.management.base import BaseCommand
+from django.db import transaction
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import slugify
@@ -259,60 +260,76 @@ class Command(BaseCommand):
             log.fetched_count = len(parsed.entries)
             if not source.category_id:
                 raise ValueError("Choose a default category for this source before syncing.")
-            for entry in parsed.entries:
-                link = (entry.get("link") or "").strip()
-                title = strip_tags(entry.get("title", "")).strip()
-                if not title or not is_valid_opportunity_url(link):
+            entry_errors = []
+            for entry_number, entry in enumerate(parsed.entries, start=1):
+                try:
+                    # A savepoint keeps one bad database write from poisoning
+                    # the transaction used to process later feed entries.
+                    with transaction.atomic():
+                    link = (entry.get("link") or "").strip()
+                    title = strip_tags(entry.get("title", "")).strip()
+                    if not title or not is_valid_opportunity_url(link):
+                        counts["skipped"] += 1
+                        continue
+                    raw_summary = un_summary(entry)
+                    metadata = un_metadata(entry) if source.name == "United Nations Careers" else {}
+                    if not raw_summary:
+                        raw_summary = f"Opportunity published by {source.name}."
+                    posted_at = un_feed_date(metadata.get("Posted Date"))
+                    deadline = un_feed_date(metadata.get("Deadline"), end_of_day=True)
+                    published_at = entry_datetime(entry) or posted_at
+                    organisation = metadata.get("Department/Office") or source.name
+                    location = metadata.get("Duty Station") or source.default_country
+                    detail_lines = [raw_summary]
+                    if metadata:
+                        detail_lines.extend(
+                            f"{label}: {metadata[label]}"
+                            for label in ("Level", "Job Family", "Job Network", "Recruitment Type", "Posted Date", "Deadline")
+                            if metadata.get(label)
+                        )
+                    description = "\n".join(detail_lines)
+                    summary = raw_summary[:320]
+                    safe_slug = slugify(title)[:220] or "opportunity"
+                    link_hash = hashlib.sha256(link.encode("utf-8")).hexdigest()[:10]
+                    should_publish = bool(source.trusted_source and source.auto_publish)
+                    defaults = {
+                        "title": title[:220],
+                        "slug": f"{safe_slug}-{link_hash}",
+                        "organisation": organisation[:180],
+                        "summary": summary,
+                        "description": description,
+                        "category": infer_opportunity_category(source.category, entry, metadata),
+                        "kind": infer_opportunity_kind(source.default_kind, entry),
+                        "country": source.default_country,
+                        "location": location[:160],
+                        "experience_level": metadata.get("Level", "")[:100],
+                        "source_name": source.name,
+                        "source_url": link,
+                        "application_url": link,
+                        "published_at": published_at,
+                        "deadline": deadline,
+                        "last_checked_at": timezone.now(),
+                        "status": Opportunity.Status.PUBLISHED if should_publish else Opportunity.Status.DRAFT,
+                        "verification": Opportunity.Verification.SOURCE_CHECKED if should_publish else Opportunity.Verification.UNREVIEWED,
+                    }
+                    obj, created, skipped = upsert_opportunity(source, link, defaults)
+                    if skipped:
+                        counts["skipped"] += 1
+                    else:
+                        counts["created" if created else "updated"] += 1
+                except Exception as exc:
                     counts["skipped"] += 1
-                    continue
-                raw_summary = un_summary(entry)
-                metadata = un_metadata(entry) if source.name == "United Nations Careers" else {}
-                if not raw_summary:
-                    raw_summary = f"Opportunity published by {source.name}."
-                posted_at = un_feed_date(metadata.get("Posted Date"))
-                deadline = un_feed_date(metadata.get("Deadline"), end_of_day=True)
-                published_at = entry_datetime(entry) or posted_at
-                organisation = metadata.get("Department/Office") or source.name
-                location = metadata.get("Duty Station") or source.default_country
-                detail_lines = [raw_summary]
-                if metadata:
-                    detail_lines.extend(
-                        f"{label}: {metadata[label]}"
-                        for label in ("Level", "Job Family", "Job Network", "Recruitment Type", "Posted Date", "Deadline")
-                        if metadata.get(label)
-                    )
-                description = "\n".join(detail_lines)
-                summary = raw_summary[:320]
-                safe_slug = slugify(title)[:220] or "opportunity"
-                link_hash = hashlib.sha256(link.encode("utf-8")).hexdigest()[:10]
-                should_publish = bool(source.trusted_source and source.auto_publish)
-                defaults = {
-                    "title": title[:220],
-                    "slug": f"{safe_slug}-{link_hash}",
-                    "organisation": organisation[:180],
-                    "summary": summary,
-                    "description": description,
-                    "category": infer_opportunity_category(source.category, entry, metadata),
-                    "kind": infer_opportunity_kind(source.default_kind, entry),
-                    "country": source.default_country,
-                    "location": location[:160],
-                    "experience_level": metadata.get("Level", "")[:100],
-                    "source_name": source.name,
-                    "source_url": link,
-                    "application_url": link,
-                    "published_at": published_at,
-                    "deadline": deadline,
-                    "last_checked_at": timezone.now(),
-                    "status": Opportunity.Status.PUBLISHED if should_publish else Opportunity.Status.DRAFT,
-                    "verification": Opportunity.Verification.SOURCE_CHECKED if should_publish else Opportunity.Verification.UNREVIEWED,
-                }
-                obj, created, skipped = upsert_opportunity(source, link, defaults)
-                if skipped:
-                    counts["skipped"] += 1
-                else:
-                    counts["created" if created else "updated"] += 1
+                    entry_errors.append(f"Entry {entry_number}: {str(exc)[:300]}")
+            if entry_errors:
+                error_summary = (
+                    f"{len(entry_errors)} feed entr{'y' if len(entry_errors) == 1 else 'ies'} "
+                    f"could not be imported: " + "; ".join(entry_errors[:10])
+                )
+                if len(entry_errors) > 10:
+                    error_summary += f"; and {len(entry_errors) - 10} more"
+                source.last_error = error_summary[:4000]
+                log.error = source.last_error
             source.last_success_at = timezone.now()
-            source.last_error = ""
             log.created_count = counts["created"]
             log.updated_count = counts["updated"]
             log.skipped_count = counts["skipped"]
