@@ -89,6 +89,7 @@ class OpportunitySourceTests(TestCase):
             "Logistics & Transport",
             "Environment & Sustainability",
             "Security & Safety",
+            "Education & Research",
         ):
             Category.objects.create(name=name)
 
@@ -159,6 +160,23 @@ class OpportunitySourceTests(TestCase):
                 category = infer_opportunity_category(
                     self.category, {"title": "Associate Officer", "summary": ""}, metadata
                 )
+                self.assertEqual(category.name, expected_name)
+
+    def test_category_classifier_handles_remaining_un_metadata_and_title_signals(self):
+        cases = (
+            ({"title": "Administrative Officer", "summary": ""}, {"Job Family": "Administration"}, "Public Service & Administration"),
+            ({"title": "Associate Environmental Affairs Officer (temporary)", "summary": ""}, {"Job Network": "Legal", "Job Family": "Legal Affairs"}, "Environment & Sustainability"),
+            ({"title": "HUMAN RIGHTS OFFICER/ INVESTIGATOR", "summary": ""}, {"Job Family": "Human Rights Affairs"}, "Law & Governance"),
+            ({"title": "Political Affairs Officer", "summary": ""}, {"Job Network": "Political, Peace and Humanitarian", "Job Family": "Political Affairs"}, "Law & Governance"),
+            ({"title": "Telecommunications Technician", "summary": ""}, {"Job Network": "Information and Telecommunication Technology", "Job Family": "Telecommunications Technology"}, "Computer Science & IT"),
+            ({"title": "Reports Assistant", "summary": ""}, {"Job Family": "Statistics"}, "Education & Research"),
+            ({"title": "Asistente de investigación sobre asuntos macroeconómicos, fiscales y de precios", "summary": ""}, {"Job Family": "Economic Affairs"}, "Business & Finance"),
+            ({"title": "Sustainable Development Officer", "summary": ""}, {"Job Family": "Sustainable Development"}, "Humanitarian & Development"),
+            ({"title": "Intern", "summary": ""}, {"Recruitment Type": "Intern"}, "Internships & Graduate"),
+        )
+        for entry, metadata, expected_name in cases:
+            with self.subTest(entry=entry, metadata=metadata):
+                category = infer_opportunity_category(self.category, entry, metadata)
                 self.assertEqual(category.name, expected_name)
 
     def test_category_classifier_recognises_specific_technology_and_economic_titles(self):
