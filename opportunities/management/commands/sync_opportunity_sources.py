@@ -41,6 +41,52 @@ def entry_datetime(entry):
     return None
 
 
+def un_summary(entry):
+    """Return the feed summary as readable plain text."""
+    raw = entry.get("summary", "") or ""
+    return " ".join(strip_tags(raw).replace("\xa0", " ").split())
+
+
+def un_metadata(entry):
+    """
+    Parse the labelled fields embedded in United Nations Careers RSS summaries.
+    Dates are published in New York local time; use the calendar date because
+    the feed's time strings contain inconsistent AM/PM markers (e.g. 23:59 PM).
+    """
+    text = un_summary(entry)
+    labels = (
+        "Level", "Job ID", "Job Network", "Job Family", "Department/Office",
+        "Duty Station", "Staffing Exercise", "Recruitment Type", "Posted Date", "Deadline",
+    )
+    metadata = {}
+    for index, label in enumerate(labels):
+        next_labels = "|".join(re.escape(item) for item in labels[index + 1:])
+        pattern = rf"(?:^|\\s){re.escape(label)}\\s*:\\s*(.*?)(?=\\s+(?:{next_labels})\\s*:|$)"
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            value = " ".join(match.group(1).split()).strip(" ;")
+            if value and value.lower() != "undefined":
+                metadata[label] = value
+    return metadata
+
+
+def un_feed_date(value, *, end_of_day=False):
+    """Convert an UN feed date to an aware datetime in New York time."""
+    if not value:
+        return None
+    match = re.search(r"\\b(\\d{1,2}/\\d{1,2}/\\d{4})\\b", value)
+    if not match:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        parsed = datetime.strptime(match.group(1), "%m/%d/%Y")
+        if end_of_day:
+            parsed = parsed.replace(hour=23, minute=59, second=59)
+        return parsed.replace(tzinfo=ZoneInfo("America/New_York"))
+    except (ValueError, KeyError):
+        return None
+
+
 def infer_opportunity_kind(default_kind, entry):
     """
     Preserve the source's configured kind, but recognise clearly labelled
@@ -122,28 +168,43 @@ class Command(BaseCommand):
                 if not link or not title or not link.startswith("https://"):
                     counts["skipped"] += 1
                     continue
-                summary = strip_tags(entry.get("summary", "")).strip()
-                if not summary:
-                    summary = f"Opportunity published by {source.name}."
-                summary = " ".join(summary.split())[:320]
-                published_at = entry_datetime(entry)
+                raw_summary = un_summary(entry)
+                metadata = un_metadata(entry) if source.name == "United Nations Careers" else {}
+                if not raw_summary:
+                    raw_summary = f"Opportunity published by {source.name}."
+                posted_at = un_feed_date(metadata.get("Posted Date"))
+                deadline = un_feed_date(metadata.get("Deadline"), end_of_day=True)
+                published_at = entry_datetime(entry) or posted_at
+                organisation = metadata.get("Department/Office") or source.name
+                location = metadata.get("Duty Station") or source.default_country
+                detail_lines = [raw_summary]
+                if metadata:
+                    detail_lines.extend(
+                        f"{label}: {metadata[label]}"
+                        for label in ("Level", "Job Family", "Job Network", "Recruitment Type", "Posted Date", "Deadline")
+                        if metadata.get(label)
+                    )
+                description = "\\n".join(detail_lines)
+                summary = raw_summary[:320]
                 safe_slug = slugify(title)[:220] or "opportunity"
                 link_hash = hashlib.sha256(link.encode("utf-8")).hexdigest()[:10]
                 should_publish = bool(source.trusted_source and source.auto_publish)
                 defaults = {
                     "title": title[:220],
                     "slug": f"{safe_slug}-{link_hash}",
-                    "organisation": source.name,
+                    "organisation": organisation[:180],
                     "summary": summary,
-                    "description": summary,
+                    "description": description,
                     "category": source.category,
                     "kind": infer_opportunity_kind(source.default_kind, entry),
                     "country": source.default_country,
-                    "location": source.default_country,
+                    "location": location[:160],
+                    "experience_level": metadata.get("Level", "")[:100],
                     "source_name": source.name,
                     "source_url": link,
                     "application_url": link,
                     "published_at": published_at,
+                    "deadline": deadline,
                     "last_checked_at": timezone.now(),
                     "status": Opportunity.Status.PUBLISHED if should_publish else Opportunity.Status.DRAFT,
                     "verification": Opportunity.Verification.SOURCE_CHECKED if should_publish else Opportunity.Verification.UNREVIEWED,
