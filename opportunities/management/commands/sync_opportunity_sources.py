@@ -1,5 +1,6 @@
 import hashlib
 import ipaddress
+import re
 import socket
 from datetime import datetime, timezone as dt_timezone
 from urllib.parse import urlparse
@@ -38,6 +39,19 @@ def entry_datetime(entry):
         if value:
             return datetime(*value[:6], tzinfo=dt_timezone.utc)
     return None
+
+
+def infer_opportunity_kind(default_kind, entry):
+    """
+    Preserve the source's configured kind, but recognise clearly labelled
+    internships in mixed feeds such as the UN Careers feed.
+    """
+    title = strip_tags(entry.get("title", "")).strip()
+    summary = strip_tags(entry.get("summary", "")).strip()
+    content = " ".join((title, summary)).lower()
+    if re.search(r"\\bintern(?:ship)?\\b", content):
+        return Opportunity.Kind.INTERNSHIP
+    return default_kind
 
 
 def upsert_opportunity(source, link, defaults):
@@ -123,7 +137,7 @@ class Command(BaseCommand):
                     "summary": summary,
                     "description": summary,
                     "category": source.category,
-                    "kind": source.default_kind,
+                    "kind": infer_opportunity_kind(source.default_kind, entry),
                     "country": source.default_country,
                     "location": source.default_country,
                     "source_name": source.name,
