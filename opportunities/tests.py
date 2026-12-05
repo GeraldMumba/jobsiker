@@ -442,6 +442,40 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(source.last_success_at, previous_success)
         self.assertIsNotNone(log.finished_at)
 
+    def test_malformed_feed_without_recoverable_entries_is_a_failed_sync(self):
+        previous_success = timezone.now() - timedelta(days=1)
+        source = OpportunitySource.objects.create(
+            name="University opportunities",
+            feed_url="https://example.org/feed.xml",
+            category=self.category,
+            last_success_at=previous_success,
+        )
+        response = SimpleNamespace(
+            status_code=200,
+            content=b"<feed>",
+            raise_for_status=lambda: None,
+        )
+        parsed = SimpleNamespace(
+            bozo=True,
+            bozo_exception=ValueError("malformed XML with no recoverable entries"),
+            entries=[],
+        )
+        with (
+            patch("opportunities.management.commands.sync_opportunity_sources.safe_feed_url", return_value=source.feed_url),
+            patch("opportunities.management.commands.sync_opportunity_sources.requests.get", return_value=response),
+            patch("opportunities.management.commands.sync_opportunity_sources.feedparser.parse", return_value=parsed),
+        ):
+            counts = SyncOpportunitySourcesCommand().sync_source(source)
+
+        source.refresh_from_db()
+        log = SourceSyncLog.objects.get(source=source)
+        self.assertEqual(counts, {"created": 0, "updated": 0, "skipped": 0})
+        self.assertEqual(log.fetched_count, 0)
+        self.assertIn("malformed XML with no recoverable entries", log.error)
+        self.assertEqual(source.last_success_at, previous_success)
+        self.assertIn("malformed XML with no recoverable entries", source.last_error)
+        self.assertIsNotNone(log.finished_at)
+
     def test_malformed_feed_with_entries_imports_them_but_does_not_mark_sync_successful(self):
         previous_success = timezone.now() - timedelta(days=1)
         source = OpportunitySource.objects.create(
