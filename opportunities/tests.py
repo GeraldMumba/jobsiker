@@ -199,6 +199,11 @@ class OpportunitySourceTests(TestCase):
             ({"title": "Energy Efficiency Specialist", "summary": ""}, "Environment & Sustainability"),
             ({"title": "Consultant AI Track", "summary": "Supports a conference programme."}, "Computer Science & IT"),
             ({"title": "Data Specialist, Data Analysis", "summary": "Data analytics role."}, "Computer Science & IT"),
+            ({"title": "Consultant: Consultant on Regional Environmental Assessment, Monitoring and Data Analysis", "summary": ""}, "Environment & Sustainability"),
+            ({"title": "Consultant International Trade Specialist", "summary": ""}, "Business & Finance"),
+            ({"title": "Associate Programme Officer, Export Quality Management, DECI/SEC", "summary": ""}, "Business & Finance"),
+            ({"title": "Charging Infrastructure & Transport Data Consultant", "summary": ""}, "Logistics & Transport"),
+            ({"title": "Expert(e) en communication climat et mobilisation des partenaires", "summary": ""}, "Environment & Sustainability"),
         )
         for entry, expected_name in cases:
             with self.subTest(entry=entry):
