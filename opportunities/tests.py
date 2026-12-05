@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
-from .management.commands.sync_opportunity_sources import infer_opportunity_kind, safe_feed_url, upsert_opportunity
+from .management.commands.sync_opportunity_sources import (\n    infer_opportunity_kind, safe_feed_url, un_feed_date, un_metadata, upsert_opportunity,\n)
 
 
 class OpportunityDirectoryTests(TestCase):
@@ -86,6 +86,33 @@ class OpportunitySourceTests(TestCase):
             infer_opportunity_kind(Opportunity.Kind.JOB, entry),
             Opportunity.Kind.INTERNSHIP,
         )
+
+    def test_un_feed_metadata_extracts_department_location_level_and_dates(self):
+        entry = {
+            "summary": (
+                "Level : P-4 <br /> Job ID : 287472 <br /> "
+                "Job Family : Finance <br /> "
+                "Department/Office : Department of Operational Support <br /> "
+                "Duty Station : NEW YORK <br /> "
+                "Recruitment Type : Position Specific Job Openings <br /> "
+                "Posted Date : 11/03/2026 00:00:00 AM (New York time) <br /> "
+                "Deadline : 12/18/2026 23:59:59 PM (New York time)"
+            )
+        }
+        metadata = un_metadata(entry)
+        self.assertEqual(metadata["Level"], "P-4")
+        self.assertEqual(metadata["Department/Office"], "Department of Operational Support")
+        self.assertEqual(metadata["Duty Station"], "NEW YORK")
+        self.assertEqual(metadata["Posted Date"], "11/03/2026 00:00:00 AM (New York time)")
+        self.assertEqual(metadata["Deadline"], "12/18/2026 23:59:59 PM (New York time)")
+
+    def test_un_feed_dates_are_timezone_aware_and_use_calendar_dates(self):
+        posted = un_feed_date("11/03/2026 00:00:00 AM (New York time)")
+        deadline = un_feed_date("12/18/2026 23:59:59 PM (New York time)", end_of_day=True)
+        self.assertEqual(posted.strftime("%Y-%m-%d %H:%M:%S"), "2026-11-03 00:00:00")
+        self.assertEqual(deadline.strftime("%Y-%m-%d %H:%M:%S"), "2026-12-18 23:59:59")
+        self.assertEqual(posted.tzinfo.key, "America/New_York")
+        self.assertIsNone(un_feed_date("date unavailable"))
 
     def test_non_internship_entry_keeps_configured_kind(self):
         entry = {"title": "Data Analyst", "summary": "Full-time position."}
