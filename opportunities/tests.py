@@ -323,11 +323,14 @@ class OpportunityExpiryCommandTests(TestCase):
 
         past_deadline = timezone.now() - timedelta(days=1)
         future_deadline = timezone.now() + timedelta(days=1)
+        # Create while the deadline is still in the future, then move it
+        # into the past directly to simulate a listing that aged out after save.
         expired_candidate = self.create_opportunity(
             "Past published listing",
             status=Opportunity.Status.PUBLISHED,
-            deadline=past_deadline,
+            deadline=future_deadline,
         )
+        Opportunity.objects.filter(pk=expired_candidate.pk).update(deadline=past_deadline)
         future_listing = self.create_opportunity(
             "Future published listing",
             status=Opportunity.Status.PUBLISHED,
