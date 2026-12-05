@@ -195,12 +195,16 @@ def infer_opportunity_category(default_category, entry, metadata=None):
 
 def upsert_opportunity(source, link, defaults):
     """
-    Refresh imported content without allowing a feed refresh to change
-    an administrator's publication or verification decision.
+    Refresh listings from their original source while preserving editorial
+    decisions. If another configured source already owns the exact URL, leave
+    that record untouched and report it as skipped.
     """
     existing = Opportunity.objects.filter(source_url=link).first()
     if existing is None:
-        return Opportunity.objects.create(**defaults), True
+        return Opportunity.objects.create(**defaults), True, False
+
+    if source is not None and existing.source_name != source.name:
+        return existing, False, True
 
     editorial_fields = {"status", "verification"}
     updated_fields = []
@@ -211,7 +215,7 @@ def upsert_opportunity(source, link, defaults):
         updated_fields.append(field)
     if updated_fields:
         existing.save(update_fields=updated_fields + ["updated_at"])
-    return existing, False
+    return existing, False, False
 
 
 class Command(BaseCommand):
@@ -302,8 +306,11 @@ class Command(BaseCommand):
                     "status": Opportunity.Status.PUBLISHED if should_publish else Opportunity.Status.DRAFT,
                     "verification": Opportunity.Verification.SOURCE_CHECKED if should_publish else Opportunity.Verification.UNREVIEWED,
                 }
-                obj, created = upsert_opportunity(source, link, defaults)
-                counts["created" if created else "updated"] += 1
+                obj, created, skipped = upsert_opportunity(source, link, defaults)
+                if skipped:
+                    counts["skipped"] += 1
+                else:
+                    counts["created" if created else "updated"] += 1
             source.last_success_at = timezone.now()
             source.last_error = ""
             log.created_count = counts["created"]
