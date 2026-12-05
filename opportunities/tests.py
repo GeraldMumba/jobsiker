@@ -409,6 +409,36 @@ class OpportunitySourceTests(TestCase):
         self.assertIsNotNone(source.last_success_at)
         self.assertIsNotNone(log.finished_at)
 
+    def test_feed_level_failure_still_marks_the_sync_as_failed(self):
+        source = OpportunitySource.objects.create(
+            name="University opportunities",
+            feed_url="https://example.org/feed.xml",
+            category=self.category,
+        )
+
+        def raise_feed_error():
+            raise RuntimeError("simulated feed unavailable")
+
+        response = SimpleNamespace(
+            status_code=200,
+            content=b"",
+            raise_for_status=raise_feed_error,
+        )
+        with (
+            patch("opportunities.management.commands.sync_opportunity_sources.safe_feed_url", return_value=source.feed_url),
+            patch("opportunities.management.commands.sync_opportunity_sources.requests.get", return_value=response),
+        ):
+            counts = SyncOpportunitySourcesCommand().sync_source(source)
+
+        log = SourceSyncLog.objects.get(source=source)
+        source.refresh_from_db()
+        self.assertEqual(counts, {"created": 0, "updated": 0, "skipped": 0})
+        self.assertIn("simulated feed unavailable", log.error)
+        self.assertIn("simulated feed unavailable", source.last_error)
+        self.assertIsNone(source.last_success_at)
+        self.assertIsNotNone(log.finished_at)
+
+
 
 class OpportunityExpiryCommandTests(TestCase):
     def setUp(self):
