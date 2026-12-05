@@ -364,10 +364,12 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(original.verification, Opportunity.Verification.VERIFIED)
 
     def test_sync_continues_after_an_individual_entry_fails(self):
+        previous_success = timezone.now() - timedelta(days=1)
         source = OpportunitySource.objects.create(
             name="University opportunities",
             feed_url="https://example.org/feed.xml",
             category=self.category,
+            last_success_at=previous_success,
         )
         response = SimpleNamespace(
             status_code=200,
@@ -406,14 +408,16 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(log.skipped_count, 1)
         self.assertIn("simulated entry failure", log.error)
         self.assertIn("simulated entry failure", source.last_error)
-        self.assertIsNone(source.last_success_at)
+        self.assertEqual(source.last_success_at, previous_success)
         self.assertIsNotNone(log.finished_at)
 
     def test_feed_level_failure_still_marks_the_sync_as_failed(self):
+        previous_success = timezone.now() - timedelta(days=1)
         source = OpportunitySource.objects.create(
             name="University opportunities",
             feed_url="https://example.org/feed.xml",
             category=self.category,
+            last_success_at=previous_success,
         )
 
         def raise_feed_error():
@@ -435,9 +439,38 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(counts, {"created": 0, "updated": 0, "skipped": 0})
         self.assertIn("simulated feed unavailable", log.error)
         self.assertIn("simulated feed unavailable", source.last_error)
-        self.assertIsNone(source.last_success_at)
+        self.assertEqual(source.last_success_at, previous_success)
         self.assertIsNotNone(log.finished_at)
 
+    def test_clean_sync_updates_success_timestamp_and_clears_previous_error(self):
+        previous_success = timezone.now() - timedelta(days=1)
+        source = OpportunitySource.objects.create(
+            name="University opportunities",
+            feed_url="https://example.org/feed.xml",
+            category=self.category,
+            last_success_at=previous_success,
+            last_error="previous sync error",
+        )
+        response = SimpleNamespace(
+            status_code=200,
+            content=b"<feed />",
+            raise_for_status=lambda: None,
+        )
+        parsed = SimpleNamespace(bozo=False, entries=[])
+        with (
+            patch("opportunities.management.commands.sync_opportunity_sources.safe_feed_url", return_value=source.feed_url),
+            patch("opportunities.management.commands.sync_opportunity_sources.requests.get", return_value=response),
+            patch("opportunities.management.commands.sync_opportunity_sources.feedparser.parse", return_value=parsed),
+        ):
+            counts = SyncOpportunitySourcesCommand().sync_source(source)
+
+        source.refresh_from_db()
+        log = SourceSyncLog.objects.get(source=source)
+        self.assertEqual(counts, {"created": 0, "updated": 0, "skipped": 0})
+        self.assertGreater(source.last_success_at, previous_success)
+        self.assertEqual(source.last_error, "")
+        self.assertEqual(log.error, "")
+        self.assertIsNotNone(log.finished_at)
 
 
 class OpportunityExpiryCommandTests(TestCase):
