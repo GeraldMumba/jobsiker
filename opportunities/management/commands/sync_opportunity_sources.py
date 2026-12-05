@@ -64,8 +64,8 @@ def un_metadata(entry):
     # "Level : Job ID : 288899", without swallowing the following label.
     label_pattern = "|".join(re.escape(item) for item in sorted(labels, key=len, reverse=True))
     field_pattern = re.compile(
-        rf"(?<!\\w)(?P<label>{label_pattern})\\s*:\\s*"
-        rf"(?P<value>.*?)(?=(?<!\\w)(?:{label_pattern})\\s*:|$)",
+        rf"(?<!\w)(?P<label>{label_pattern})\s*:\s*"
+        rf"(?P<value>.*?)(?=(?<!\w)(?:{label_pattern})\s*:|$)",
         flags=re.IGNORECASE,
     )
     canonical = {label.lower(): label for label in labels}
