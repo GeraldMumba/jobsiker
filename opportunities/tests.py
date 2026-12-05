@@ -406,7 +406,7 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(log.skipped_count, 1)
         self.assertIn("simulated entry failure", log.error)
         self.assertIn("simulated entry failure", source.last_error)
-        self.assertIsNotNone(source.last_success_at)
+        self.assertIsNone(source.last_success_at)
         self.assertIsNotNone(log.finished_at)
 
     def test_feed_level_failure_still_marks_the_sync_as_failed(self):
