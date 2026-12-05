@@ -32,7 +32,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Run `python manage.py seed_categories` to create the starter categories, then open http://127.0.0.1:8000. The admin is at http://127.0.0.1:8000/admin/. The directory intentionally starts without fabricated listings; add real opportunities through the admin or future source integrations.
+Run `python manage.py seed_categories` to create the starter categories, then open http://127.0.0.1:8000. The admin is at http://127.0.0.1:8000/admin/. The directory intentionally starts without fabricated listings. Configure publisher feeds in Django admin under **Opportunity sources**; the importer currently supports RSS/Atom over public HTTPS. Imported entries remain drafts unless a source has been manually reviewed as trusted and explicitly enabled for auto-publishing.
 
 ## Frontend assets
 
@@ -45,7 +45,7 @@ npm run build:css
 
 During development, use `npm run watch:css` in a separate terminal.
 
-## Environment
+## Opportunity source syncing\n\n1. Sign in to Django admin and create an **Opportunity source** with its official RSS/Atom HTTPS feed URL.\n2. Choose a default category, opportunity type, and country. Sources are inactive/untrusted by default in policy: review the publisher before enabling it.\n3. Run `python manage.py sync_opportunity_sources` to fetch configured active feeds. Use `--source \"Publisher name\"` to sync one source.\n4. Imported entries are drafts by default. Only manually reviewed trusted sources with `auto_publish` enabled can publish automatically. Review imported descriptions and application links before publishing.\n\nThe importer blocks non-HTTPS feeds, private/reserved destination IPs, and redirects. It does not scrape arbitrary job-board pages. RSS fields do not reliably include application deadlines, so missing deadlines stay blank rather than being guessed. Run `python manage.py expire_opportunities` periodically to expire known past-deadline listings.\n\n## Environment
 
 See `.env.example`. Never commit real credentials, API keys, or production secrets.
 
@@ -61,7 +61,7 @@ See `.env.example`. Never commit real credentials, API keys, or production secre
 ## Roadmap
 
 1. Opportunity discovery, browsing, filters, detail pages, accounts, bookmarks, and application tracking.
-2. Trusted source integrations, deduplication, scheduled refresh, deadline/expiry monitoring, and notifications.
+2. Trusted RSS/Atom source registry, source-attributed imports, duplicate prevention, sync logs, scheduled refresh, deadline/expiry monitoring, and notifications.
 3. CV/resume builder, cover letters, profile-based matching, and career guidance.
 4. Human-approved application assistance and supported form-filling workflows.
 
