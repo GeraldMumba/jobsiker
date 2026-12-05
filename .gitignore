@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.log
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+# Django
+staticfiles/
+media/
+# Node
+node_modules/
+npm-debug.log*
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
