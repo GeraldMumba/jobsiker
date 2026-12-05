@@ -63,7 +63,7 @@ def un_metadata(entry):
     # earlier in this tuple. Some feed entries omit Level or reorder fields.
     label_pattern = "|".join(re.escape(item) for item in sorted(labels, key=len, reverse=True))
     matches = list(re.finditer(
-        rf"(?:^|\\s)({label_pattern})\\s*:\\s*",
+        rf"(?:^|\s)({label_pattern})\s*:\s*",
         text,
         flags=re.IGNORECASE,
     ))
