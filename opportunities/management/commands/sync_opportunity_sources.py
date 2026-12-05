@@ -257,6 +257,7 @@ class Command(BaseCommand):
             parsed = feedparser.parse(response.content)
             if parsed.bozo and not parsed.entries:
                 raise ValueError(f"Feed parsing failed: {parsed.bozo_exception}")
+            feed_parse_error = str(parsed.bozo_exception)[:300] if parsed.bozo else ""
             log.fetched_count = len(parsed.entries)
             if not source.category_id:
                 raise ValueError("Choose a default category for this source before syncing.")
@@ -320,14 +321,19 @@ class Command(BaseCommand):
                 except Exception as exc:
                     counts["skipped"] += 1
                     entry_errors.append(f"Entry {entry_number}: {str(exc)[:300]}")
-            if entry_errors:
-                error_summary = (
-                    f"{len(entry_errors)} feed entr{'y' if len(entry_errors) == 1 else 'ies'} "
-                    f"could not be imported: " + "; ".join(entry_errors[:10])
-                )
-                if len(entry_errors) > 10:
-                    error_summary += f"; and {len(entry_errors) - 10} more"
-                source.last_error = error_summary[:4000]
+            if feed_parse_error or entry_errors:
+                error_parts = []
+                if feed_parse_error:
+                    error_parts.append(f"Feed parsing warning: {feed_parse_error}")
+                if entry_errors:
+                    entry_summary = (
+                        f"{len(entry_errors)} feed entr{'y' if len(entry_errors) == 1 else 'ies'} "
+                        f"could not be imported: " + "; ".join(entry_errors[:10])
+                    )
+                    if len(entry_errors) > 10:
+                        entry_summary += f"; and {len(entry_errors) - 10} more"
+                    error_parts.append(entry_summary)
+                source.last_error = "; ".join(error_parts)[:4000]
                 log.error = source.last_error
             else:
                 source.last_error = ""
