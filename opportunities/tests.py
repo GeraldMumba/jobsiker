@@ -843,3 +843,148 @@ class BookmarkWorkflowTests(TestCase):
             response,
             reverse("opportunity_detail", args=[self.opportunity.slug]),
         )
+
+
+
+class ProfileManagementTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="profile-user",
+            password="Strong-pass-123",
+        )
+
+    def test_profile_page_requires_login(self):
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
+
+    def test_profile_page_loads_for_signed_in_user(self):
+        self.client.login(username="profile-user", password="Strong-pass-123")
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Build your profile.")
+        self.assertIn("form", response.context)
+
+    def test_profile_submission_saves_all_editable_fields(self):
+        self.client.login(username="profile-user", password="Strong-pass-123")
+        response = self.client.post(reverse("profile"), {
+            "headline": "Computer Science Student",
+            "country": "Zambia",
+            "fields_of_interest": "Software Engineering, AI",
+            "skills": "Python, Django",
+            "education": "BSc Computer Science",
+            "experience": "ICTAZ volunteer",
+        })
+        self.assertRedirects(response, reverse("profile"))
+        profile = self.user.career_profile
+        self.assertEqual(profile.headline, "Computer Science Student")
+        self.assertEqual(profile.country, "Zambia")
+        self.assertEqual(profile.fields_of_interest, "Software Engineering, AI")
+        self.assertEqual(profile.skills, "Python, Django")
+        self.assertEqual(profile.education, "BSc Computer Science")
+        self.assertEqual(profile.experience, "ICTAZ volunteer")
+        self.assertTrue(profile.profile_completed)
+
+    def test_interests_alone_count_as_profile_progress(self):
+        self.client.login(username="profile-user", password="Strong-pass-123")
+        response = self.client.post(reverse("profile"), {
+            "headline": "",
+            "country": "Zambia",
+            "fields_of_interest": "Technology",
+            "skills": "",
+            "education": "",
+            "experience": "",
+        })
+        self.assertRedirects(response, reverse("profile"))
+        self.user.career_profile.refresh_from_db()
+        self.assertTrue(self.user.career_profile.profile_completed)
+
+    def test_empty_career_details_leave_profile_incomplete(self):
+        self.client.login(username="profile-user", password="Strong-pass-123")
+        response = self.client.post(reverse("profile"), {
+            "headline": "",
+            "country": "Zambia",
+            "fields_of_interest": "",
+            "skills": "",
+            "education": "",
+            "experience": "",
+        })
+        self.assertRedirects(response, reverse("profile"))
+        self.user.career_profile.refresh_from_db()
+        self.assertFalse(self.user.career_profile.profile_completed)
+
+
+class DashboardWorkflowTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Dashboard test category")
+        self.user = get_user_model().objects.create_user(
+            username="dashboard-user",
+            password="Strong-pass-123",
+        )
+        self.other_user = get_user_model().objects.create_user(
+            username="other-dashboard-user",
+            password="Strong-pass-456",
+        )
+
+    def create_opportunity(self, title, source_path, *, status=Opportunity.Status.PUBLISHED, deadline=None):
+        return Opportunity.objects.create(
+            title=title,
+            organisation="Example Organisation",
+            summary="A dashboard test opportunity.",
+            description="Opportunity details.",
+            category=self.category,
+            source_name="Example source",
+            source_url=f"https://example.org/{source_path}",
+            status=status,
+            deadline=deadline,
+        )
+
+    def test_dashboard_requires_login(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
+
+    def test_dashboard_counts_only_the_users_visible_saved_opportunities(self):
+        visible = self.create_opportunity("Visible saved role", "visible")
+        expired = self.create_opportunity(
+            "Expired saved role",
+            "expired",
+            deadline=timezone.now() + timedelta(days=1),
+        )
+        Opportunity.objects.filter(pk=expired.pk).update(
+            deadline=timezone.now() - timedelta(days=1)
+        )
+        unpublished = self.create_opportunity(
+            "Draft saved role",
+            "draft",
+            status=Opportunity.Status.DRAFT,
+        )
+        other_users_role = self.create_opportunity("Other user's role", "other-user-role")
+        Bookmark.objects.create(user=self.user, opportunity=visible)
+        Bookmark.objects.create(user=self.user, opportunity=expired)
+        Bookmark.objects.create(user=self.user, opportunity=unpublished)
+        Bookmark.objects.create(user=self.other_user, opportunity=other_users_role)
+
+        self.client.login(username="dashboard-user", password="Strong-pass-123")
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["saved_count"], 1)
+        self.assertContains(response, "Visible saved role")
+        self.assertNotContains(response, "Other user's role")
+
+    def test_dashboard_shows_only_the_signed_in_users_recent_applications(self):
+        own_role = self.create_opportunity("My tracked role", "my-tracked-role")
+        other_role = self.create_opportunity("Other tracked role", "other-tracked-role")
+        Application.objects.create(user=self.user, opportunity=own_role)
+        Application.objects.create(user=self.other_user, opportunity=other_role)
+
+        self.client.login(username="dashboard-user", password="Strong-pass-123")
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["application_count"], 1)
+        self.assertEqual(
+            list(response.context["applications"].values_list("opportunity__title", flat=True)),
+            ["My tracked role"],
+        )
