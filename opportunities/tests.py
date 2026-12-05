@@ -8,7 +8,8 @@ from django.utils import timezone
 from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
 from .management.commands.sync_opportunity_sources import (
     Command as SyncOpportunitySourcesCommand,
-    infer_opportunity_category, infer_opportunity_kind, safe_feed_url, un_feed_date, un_metadata, upsert_opportunity,
+    infer_opportunity_category, infer_opportunity_kind, is_valid_opportunity_url,
+    safe_feed_url, un_feed_date, un_metadata, upsert_opportunity,
 )
 
 
@@ -249,6 +250,26 @@ class OpportunitySourceTests(TestCase):
         self.assertFalse(source.trusted_source)
         self.assertFalse(source.auto_publish)
         self.assertTrue(source.is_active)
+
+    def test_opportunity_links_must_be_well_formed_https_urls(self):
+        valid_urls = (
+            "https://example.org/jobs/123",
+            "https://careers.example.org/apply?id=123",
+        )
+        invalid_urls = (
+            "",
+            "http://example.org/jobs/123",
+            "https://",
+            "https:///jobs/123",
+            "https://user:password@example.org/jobs/123",
+            "javascript:alert(1)",
+        )
+        for url in valid_urls:
+            with self.subTest(url=url):
+                self.assertTrue(is_valid_opportunity_url(url))
+        for url in invalid_urls:
+            with self.subTest(url=url):
+                self.assertFalse(is_valid_opportunity_url(url))
 
     def test_http_feed_urls_are_rejected(self):
         with self.assertRaisesMessage(ValueError, "public HTTPS URL"):
