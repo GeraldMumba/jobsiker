@@ -298,3 +298,77 @@ class OpportunitySourceTests(TestCase):
         log = SourceSyncLog.objects.create(source=source)
         self.assertEqual(log.source, source)
         self.assertEqual(log.fetched_count, 0)
+
+
+class OpportunityExpiryCommandTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Expiry test category")
+
+    def create_opportunity(self, title, *, status, deadline):
+        return Opportunity.objects.create(
+            title=title,
+            organisation="Example Organisation",
+            summary="A test opportunity.",
+            description="Test details.",
+            category=self.category,
+            source_name="Example source",
+            source_url=f"https://example.org/{title.lower().replace(' ', '-')}",
+            status=status,
+            deadline=deadline,
+        )
+
+    def test_expiry_command_expires_only_published_listings_with_past_deadlines(self):
+        from django.core.management import call_command
+        from io import StringIO
+
+        past_deadline = timezone.now() - timedelta(days=1)
+        future_deadline = timezone.now() + timedelta(days=1)
+        expired_candidate = self.create_opportunity(
+            "Past published listing",
+            status=Opportunity.Status.PUBLISHED,
+            deadline=past_deadline,
+        )
+        future_listing = self.create_opportunity(
+            "Future published listing",
+            status=Opportunity.Status.PUBLISHED,
+            deadline=future_deadline,
+        )
+        no_deadline_listing = self.create_opportunity(
+            "Open ended published listing",
+            status=Opportunity.Status.PUBLISHED,
+            deadline=None,
+        )
+        draft_listing = self.create_opportunity(
+            "Past draft listing",
+            status=Opportunity.Status.DRAFT,
+            deadline=past_deadline,
+        )
+
+        output = StringIO()
+        call_command("expire_opportunities", stdout=output)
+
+        expired_candidate.refresh_from_db()
+        future_listing.refresh_from_db()
+        no_deadline_listing.refresh_from_db()
+        draft_listing.refresh_from_db()
+
+        self.assertEqual(expired_candidate.status, Opportunity.Status.EXPIRED)
+        self.assertEqual(future_listing.status, Opportunity.Status.PUBLISHED)
+        self.assertEqual(no_deadline_listing.status, Opportunity.Status.PUBLISHED)
+        self.assertEqual(draft_listing.status, Opportunity.Status.DRAFT)
+        self.assertIn("Expired 1 opportunity listing(s).", output.getvalue())
+
+    def test_expiry_command_is_safe_to_run_repeatedly(self):
+        from django.core.management import call_command
+        from io import StringIO
+
+        self.create_opportunity(
+            "Already expired listing",
+            status=Opportunity.Status.EXPIRED,
+            deadline=timezone.now() - timedelta(days=1),
+        )
+
+        output = StringIO()
+        call_command("expire_opportunities", stdout=output)
+
+        self.assertIn("Expired 0 opportunity listing(s).", output.getvalue())
