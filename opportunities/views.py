@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from .forms import ApplicationUpdateForm, UserProfileForm
 from .models import Application, Bookmark, Category, Opportunity, UserProfile
 
@@ -115,7 +116,10 @@ def toggle_bookmark(request, slug):
         messages.info(request, "Removed from your saved opportunities.")
     else:
         messages.success(request, "Opportunity saved.")
-    return redirect(request.META.get("HTTP_REFERER") or "opportunity_list")
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("opportunity_detail", slug=slug)
 
 
 @login_required
