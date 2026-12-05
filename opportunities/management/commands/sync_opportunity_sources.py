@@ -147,9 +147,9 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Engineering"
     elif re.search(r"\b(health(?:care)?|medical|medicine|nurse|nursing|clinical|public health|epidemiology)\b", content):
         category_name = "Healthcare & Nursing"
-    elif re.search(r"\b(macroeconomic|macroecon[oó]mic|fiscal|account(?:ing|ancy)?|audit|banking|finance|financial|economist|economics|precios|salarios|comercio exterior)\b", title_text):
+    elif re.search(r"\b(macroeconomic|macroecon[oó]mic|fiscal|account(?:ing|ancy)?|audit|banking|finance|financial|economist|economics|precios|salarios|comercio exterior|international trade|export quality management)\b", title_text):
         category_name = "Business & Finance"
-    elif re.search(r"\b(environmental affairs officer|environmental affairs|environment officer|environment|climate change|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience|energy efficiency|renewable energy|clean energy|energy transition)\b", title_text) or family == "environmental affairs":
+    elif re.search(r"\b(environmental affairs officer|environmental affairs|environment officer|environment|climate change|climat|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience|energy efficiency|renewable energy|clean energy|energy transition)\b", title_text) or family == "environmental affairs":
         category_name = "Environment & Sustainability"
     elif re.search(r"\badministrative assistant\b", title_text):
         category_name = "Public Service & Administration"
@@ -167,7 +167,7 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         category_name = "Public Service & Administration"
     elif re.search(r"\b(humanitarian affairs|humanitarian|peacebuilding|programme management|social affairs|sustainable development|development advisor|development officer)\b", content):
         category_name = "Humanitarian & Development"
-    elif re.search(r"\b(logistics|supply chain|movement control|transportation|fleet management|air operations|aviation|ramp control)\b", content):
+    elif re.search(r"\b(logistics|supply chain|movement control|transport|transportation|charging infrastructure|fleet management|air operations|aviation|ramp control)\b", content):
         category_name = "Logistics & Transport"
     elif re.search(r"\b(security|safety|fire safety|conduct and discipline)\b", content):
         category_name = "Security & Safety"
