@@ -40,6 +40,27 @@ def entry_datetime(entry):
     return None
 
 
+def upsert_opportunity(source, link, defaults):
+    """
+    Refresh imported content without allowing a feed refresh to change
+    an administrator's publication or verification decision.
+    """
+    existing = Opportunity.objects.filter(source_url=link).first()
+    if existing is None:
+        return Opportunity.objects.create(**defaults), True
+
+    editorial_fields = {"status", "verification"}
+    updated_fields = []
+    for field, value in defaults.items():
+        if field in editorial_fields:
+            continue
+        setattr(existing, field, value)
+        updated_fields.append(field)
+    if updated_fields:
+        existing.save(update_fields=updated_fields + ["updated_at"])
+    return existing, False
+
+
 class Command(BaseCommand):
     help = "Fetch configured, approved RSS/Atom sources and import source-attributed opportunities."
 
@@ -113,7 +134,7 @@ class Command(BaseCommand):
                     "status": Opportunity.Status.PUBLISHED if should_publish else Opportunity.Status.DRAFT,
                     "verification": Opportunity.Verification.SOURCE_CHECKED if should_publish else Opportunity.Verification.UNREVIEWED,
                 }
-                obj, created = Opportunity.objects.update_or_create(source_url=link, defaults=defaults)
+                obj, created = upsert_opportunity(source, link, defaults)
                 counts["created" if created else "updated"] += 1
             source.last_success_at = timezone.now()
             source.last_error = ""
