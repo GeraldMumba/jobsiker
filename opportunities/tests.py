@@ -3,7 +3,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from .models import Bookmark, Category, Opportunity
+from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
+from .management.commands.sync_opportunity_sources import safe_feed_url
 
 
 class OpportunityDirectoryTests(TestCase):
@@ -70,3 +71,36 @@ class OpportunityDirectoryTests(TestCase):
         self.opportunity.save()
         response = self.client.get("/api/opportunities/")
         self.assertNotContains(response, "Junior Python Developer")
+
+
+class OpportunitySourceTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Technology")
+
+    def test_new_source_is_not_trusted_or_auto_published(self):
+        source = OpportunitySource.objects.create(
+            name="Official careers feed",
+            feed_url="https://careers.example.org/feed.xml",
+            category=self.category,
+        )
+        self.assertFalse(source.trusted_source)
+        self.assertFalse(source.auto_publish)
+        self.assertTrue(source.is_active)
+
+    def test_http_feed_urls_are_rejected(self):
+        with self.assertRaisesMessage(ValueError, "public HTTPS URL"):
+            safe_feed_url("http://example.org/jobs.xml")
+
+    def test_localhost_feed_urls_are_rejected(self):
+        with self.assertRaisesMessage(ValueError, "non-public IP"):
+            safe_feed_url("https://localhost/jobs.xml")
+
+    def test_sync_log_tracks_source(self):
+        source = OpportunitySource.objects.create(
+            name="University opportunities",
+            feed_url="https://example.org/feed.xml",
+            category=self.category,
+        )
+        log = SourceSyncLog.objects.create(source=source)
+        self.assertEqual(log.source, source)
+        self.assertEqual(log.fetched_count, 0)
