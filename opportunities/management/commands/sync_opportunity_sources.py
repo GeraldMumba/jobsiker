@@ -111,11 +111,13 @@ def infer_opportunity_kind(default_kind, entry):
 def infer_opportunity_category(default_category, entry, metadata=None):
     """
     Choose a category only when the title or UN classification metadata
-    provides a reasonably clear signal. Otherwise retain the source default.
+    provides a reasonably clear signal. Prefer specific role/title signals
+    over broad organisational or job-network labels.
     """
     title = strip_tags(entry.get("title", "")).strip()
     summary = strip_tags(entry.get("summary", "")).strip()
     metadata = metadata or {}
+    title_text = title.lower()
     content = " ".join([
         title,
         summary,
@@ -124,39 +126,45 @@ def infer_opportunity_category(default_category, entry, metadata=None):
         metadata.get("Department/Office", ""),
         metadata.get("Recruitment Type", ""),
     ]).lower()
+    family = metadata.get("Job Family", "").lower()
+    network = metadata.get("Job Network", "").lower()
+    recruitment_type = metadata.get("Recruitment Type", "").lower()
 
-    if infer_opportunity_kind(Opportunity.Kind.JOB, entry) == Opportunity.Kind.INTERNSHIP:
+    # Strong signals that should not be lost among broad UN network labels.
+    if re.search(r"\b(intern|internship)\b", title_text) or re.search(r"\bintern\b", recruitment_type):
         category_name = "Internships & Graduate"
-    elif re.search(r"\b(scholarship|bursary|tuition award)\b", content):
-        category_name = "Scholarships & Grants"
-    elif re.search(r"\b(grant|grant funding|funding opportunity|fellowship)\b", content):
+    elif re.search(r"\b(scholarship|bursary|tuition award|grant funding|funding opportunity|fellowship)\b", content):
         category_name = "Scholarships & Grants"
     elif re.search(r"\b(hackathon|buildathon|coding challenge|innovation challenge|competition)\b", content):
         category_name = "Hackathons & Competitions"
     elif re.search(r"\b(conference|workshop|seminar|summit|webinar|meetup)\b", content):
         category_name = "Events & Conferences"
-    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|data analytics|data analyst|data specialist|artificial intelligence|\bai\b|computer science|programmer|developer|information and telecommunication technology|information management systems and technology|telecommunication technologies|post-quantum cryptography|cryptography|geospatial information)\b", content):
+    elif re.search(r"\b(software|information technology|\bit\b|cybersecurity|data science|data analytics|data analyst|data specialist|artificial intelligence|\bai\b|computer science|programmer|developer|information and telecommunication technology|information management systems and technology|telecommunication technolog(?:y|ies)|post-quantum cryptography|cryptography|geospatial information)\b", content):
         category_name = "Computer Science & IT"
     elif re.search(r"\b(engineer(?:ing)?|civil works|mechanical|electrical engineering)\b", content):
         category_name = "Engineering"
     elif re.search(r"\b(health(?:care)?|medical|medicine|nurse|nursing|clinical|public health|epidemiology)\b", content):
         category_name = "Healthcare & Nursing"
-    elif re.search(r"\b(finance|account(?:ing|ancy)?|audit|banking|business|economics|economist|macroeconomic|fiscal|procurement)\b", content):
+    elif re.search(r"\b(macroeconomic|macroecon[oó]mic|fiscal|account(?:ing|ancy)?|audit|banking|finance|financial|economist|economics|precios|salarios|comercio exterior)\b", title_text):
         category_name = "Business & Finance"
-    elif re.search(r"\b(education|teacher|teaching|academic|research|learning)\b", content):
-        category_name = "Education & Research"
-    elif re.search(r"\b(administration|administrative|human resources|hr|ombudsman|office management)\b", content):
-        category_name = "Public Service & Administration"
-    elif re.search(r"\b(legal affairs|legal officer|lawyer|jurisprudence|legal)\b", content):
-        category_name = "Law & Governance"
-    elif re.search(r"\b(humanitarian affairs|humanitarian|political affairs|peacebuilding|public administration|programme management|economic affairs|social affairs|sustainable development)\b", content):
-        category_name = "Humanitarian & Development"
-    elif re.search(r"\b(logistics|supply chain|movement control|transportation|fleet management|air operations|aviation)\b", content):
-        category_name = "Logistics & Transport"
-    elif re.search(r"\b(environmental affairs|environment officer|environment|climate change|sustainability|biodiversity)\b", content):
+    elif re.search(r"\b(environmental affairs officer|environmental affairs|environment officer|environment|climate change|sustainability|biodiversity|ecosystem|agrobiodiversity|critical minerals|urban resilience)\b", title_text):
         category_name = "Environment & Sustainability"
+    elif re.search(r"\b(human rights|human rights affairs|legal affairs|legal officer|lawyer|jurisprudence|investigator)\b", title_text) or family in {"human rights affairs", "legal affairs"}:
+        category_name = "Law & Governance"
+    elif re.search(r"\b(political affairs|political affairs officer)\b", title_text) or family == "political affairs":
+        category_name = "Law & Governance"
+    elif re.search(r"\b(education|teacher|teaching|academic|research|learning|statistics|statistician)\b", title_text) or family in {"statistics", "education"}:
+        category_name = "Education & Research"
+    elif re.search(r"\b(administration|administrative|human resources|hr|ombudsman|office management|operations and resource management)\b", content):
+        category_name = "Public Service & Administration"
+    elif re.search(r"\b(humanitarian affairs|humanitarian|peacebuilding|programme management|social affairs|sustainable development|development advisor|development officer)\b", content):
+        category_name = "Humanitarian & Development"
+    elif re.search(r"\b(logistics|supply chain|movement control|transportation|fleet management|air operations|aviation|ramp control)\b", content):
+        category_name = "Logistics & Transport"
     elif re.search(r"\b(security|safety|fire safety|conduct and discipline)\b", content):
         category_name = "Security & Safety"
+    elif re.search(r"\b(economics|economic affairs)\b", content):
+        category_name = "Humanitarian & Development"
     else:
         return default_category
 
