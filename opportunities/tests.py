@@ -146,12 +146,32 @@ class OpportunitySourceTests(TestCase):
             ({"Job Network": "Logistics, Transportation and Supply Chain"}, "Logistics & Transport"),
             ({"Job Family": "Environmental Affairs"}, "Environment & Sustainability"),
             ({"Job Family": "Security"}, "Security & Safety"),
+            ({"Job Network": "Information and Telecommunication Technology"}, "Computer Science & IT"),
+            ({"Job Family": "Information Management Systems and Technology"}, "Computer Science & IT"),
+            ({"Job Family": "Data Analytics and Management"}, "Computer Science & IT"),
+            ({"Job Family": "Social Affairs"}, "Humanitarian & Development"),
+            ({"Job Family": "Sustainable Development"}, "Humanitarian & Development"),
+            ({"Job Family": "Economic Affairs"}, "Humanitarian & Development"),
+            ({"Job Family": "Administration"}, "Public Service & Administration"),
         )
         for metadata, expected_name in cases:
             with self.subTest(metadata=metadata):
                 category = infer_opportunity_category(
                     self.category, {"title": "Associate Officer", "summary": ""}, metadata
                 )
+                self.assertEqual(category.name, expected_name)
+
+    def test_category_classifier_recognises_specific_technology_and_economic_titles(self):
+        cases = (
+            ({"title": "Data Analyst", "summary": ""}, "Computer Science & IT"),
+            ({"title": "Consultant AI Track", "summary": ""}, "Computer Science & IT"),
+            ({"title": "Consultancy on Post-Quantum Cryptography", "summary": ""}, "Computer Science & IT"),
+            ({"title": "Research Assistant on Macroeconomic and Fiscal Affairs", "summary": ""}, "Business & Finance"),
+            ({"title": "Air Operations Assistant", "summary": ""}, "Logistics & Transport"),
+        )
+        for entry, expected_name in cases:
+            with self.subTest(entry=entry):
+                category = infer_opportunity_category(self.category, entry)
                 self.assertEqual(category.name, expected_name)
 
     def test_un_metadata_does_not_treat_next_label_as_missing_level_value(self):
