@@ -303,15 +303,65 @@ class OpportunitySourceTests(TestCase):
             "verification": Opportunity.Verification.UNREVIEWED,
         }
 
-        refreshed, created = upsert_opportunity(
-            None, "https://publisher.example.org/opportunity/1", defaults
+        source = OpportunitySource.objects.create(
+            name="Publisher feed",
+            feed_url="https://publisher.example.org/feed.xml",
+            category=self.category,
+        )
+        refreshed, created, skipped = upsert_opportunity(
+            source, "https://publisher.example.org/opportunity/1", defaults
         )
 
         self.assertFalse(created)
+        self.assertFalse(skipped)
         self.assertEqual(refreshed.pk, opportunity.pk)
         self.assertEqual(refreshed.title, "Updated opportunity title")
         self.assertEqual(refreshed.status, Opportunity.Status.PUBLISHED)
         self.assertEqual(refreshed.verification, Opportunity.Verification.VERIFIED)
+
+    def test_duplicate_url_from_another_source_is_skipped_without_overwriting_record(self):
+        original = Opportunity.objects.create(
+            title="Original listing",
+            organisation="Original Publisher",
+            summary="Original summary",
+            description="Original details",
+            category=self.category,
+            source_name="Original feed",
+            source_url="https://shared.example.org/opportunity/1",
+            status=Opportunity.Status.PUBLISHED,
+            verification=Opportunity.Verification.VERIFIED,
+        )
+        second_source = OpportunitySource.objects.create(
+            name="Secondary feed",
+            feed_url="https://secondary.example.org/feed.xml",
+            category=self.category,
+        )
+        defaults = {
+            "title": "Conflicting imported title",
+            "organisation": "Different Publisher",
+            "summary": "Conflicting summary",
+            "description": "Conflicting details",
+            "category": self.category,
+            "source_name": second_source.name,
+            "source_url": "https://shared.example.org/opportunity/1",
+            "status": Opportunity.Status.DRAFT,
+            "verification": Opportunity.Verification.UNREVIEWED,
+        }
+
+        result, created, skipped = upsert_opportunity(
+            second_source, original.source_url, defaults
+        )
+
+        self.assertEqual(result.pk, original.pk)
+        self.assertFalse(created)
+        self.assertTrue(skipped)
+        original.refresh_from_db()
+        self.assertEqual(original.title, "Original listing")
+        self.assertEqual(original.organisation, "Original Publisher")
+        self.assertEqual(original.summary, "Original summary")
+        self.assertEqual(original.source_name, "Original feed")
+        self.assertEqual(original.status, Opportunity.Status.PUBLISHED)
+        self.assertEqual(original.verification, Opportunity.Verification.VERIFIED)
 
     def test_sync_log_preserves_partial_counts_when_a_later_entry_fails(self):
         source = OpportunitySource.objects.create(
