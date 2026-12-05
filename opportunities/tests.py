@@ -1,10 +1,13 @@
 from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
 from .management.commands.sync_opportunity_sources import (
+    Command as SyncOpportunitySourcesCommand,
     infer_opportunity_category, infer_opportunity_kind, safe_feed_url, un_feed_date, un_metadata, upsert_opportunity,
 )
 
@@ -289,15 +292,43 @@ class OpportunitySourceTests(TestCase):
         self.assertEqual(refreshed.status, Opportunity.Status.PUBLISHED)
         self.assertEqual(refreshed.verification, Opportunity.Verification.VERIFIED)
 
-    def test_sync_log_tracks_source(self):
+    def test_sync_log_preserves_partial_counts_when_a_later_entry_fails(self):
         source = OpportunitySource.objects.create(
             name="University opportunities",
             feed_url="https://example.org/feed.xml",
             category=self.category,
         )
-        log = SourceSyncLog.objects.create(source=source)
-        self.assertEqual(log.source, source)
-        self.assertEqual(log.fetched_count, 0)
+        response = SimpleNamespace(
+            status_code=200,
+            content=b"<feed />",
+            raise_for_status=lambda: None,
+        )
+        parsed = SimpleNamespace(
+            bozo=False,
+            entries=[
+                {"title": "First listing", "link": "https://example.org/1", "summary": "Details"},
+                {"title": "Second listing", "link": "https://example.org/2", "summary": "Details"},
+            ],
+        )
+        with (
+            patch("opportunities.management.commands.sync_opportunity_sources.safe_feed_url", return_value=source.feed_url),
+            patch("opportunities.management.commands.sync_opportunity_sources.requests.get", return_value=response),
+            patch("opportunities.management.commands.sync_opportunity_sources.feedparser.parse", return_value=parsed),
+            patch(
+                "opportunities.management.commands.sync_opportunity_sources.upsert_opportunity",
+                side_effect=[(object(), True), RuntimeError("simulated entry failure")],
+            ),
+        ):
+            counts = SyncOpportunitySourcesCommand().sync_source(source)
+
+        log = SourceSyncLog.objects.get(source=source)
+        self.assertEqual(counts["created"], 1)
+        self.assertEqual(log.fetched_count, 2)
+        self.assertEqual(log.created_count, 1)
+        self.assertEqual(log.updated_count, 0)
+        self.assertEqual(log.skipped_count, 0)
+        self.assertIn("simulated entry failure", log.error)
+        self.assertIsNotNone(log.finished_at)
 
 
 class OpportunityExpiryCommandTests(TestCase):
