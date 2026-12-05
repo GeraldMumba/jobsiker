@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from .models import Bookmark, Category, Opportunity, OpportunitySource, SourceSyncLog
-from .management.commands.sync_opportunity_sources import safe_feed_url
+from .management.commands.sync_opportunity_sources import safe_feed_url, upsert_opportunity
 
 
 class OpportunityDirectoryTests(TestCase):
@@ -94,6 +94,40 @@ class OpportunitySourceTests(TestCase):
     def test_localhost_feed_urls_are_rejected(self):
         with self.assertRaisesMessage(ValueError, "non-public IP"):
             safe_feed_url("https://localhost/jobs.xml")
+
+    def test_feed_refresh_preserves_manual_publication_and_verification(self):
+        opportunity = Opportunity.objects.create(
+            title="Reviewed opportunity",
+            organisation="Publisher",
+            summary="Original summary",
+            description="Original details",
+            category=self.category,
+            source_name="Publisher feed",
+            source_url="https://publisher.example.org/opportunity/1",
+            status=Opportunity.Status.PUBLISHED,
+            verification=Opportunity.Verification.VERIFIED,
+        )
+        defaults = {
+            "title": "Updated opportunity title",
+            "organisation": "Publisher",
+            "summary": "Updated summary",
+            "description": "Updated details",
+            "category": self.category,
+            "source_name": "Publisher feed",
+            "source_url": "https://publisher.example.org/opportunity/1",
+            "status": Opportunity.Status.DRAFT,
+            "verification": Opportunity.Verification.UNREVIEWED,
+        }
+
+        refreshed, created = upsert_opportunity(
+            None, "https://publisher.example.org/opportunity/1", defaults
+        )
+
+        self.assertFalse(created)
+        self.assertEqual(refreshed.pk, opportunity.pk)
+        self.assertEqual(refreshed.title, "Updated opportunity title")
+        self.assertEqual(refreshed.status, Opportunity.Status.PUBLISHED)
+        self.assertEqual(refreshed.verification, Opportunity.Verification.VERIFIED)
 
     def test_sync_log_tracks_source(self):
         source = OpportunitySource.objects.create(
