@@ -1,0 +1,14 @@
+{
+  "name": "jobsiker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JobSiker frontend assets",
+  "scripts": {
+    "build:css": "npx @tailwindcss/cli -i ./static/src/tailwind.css -o ./static/css/tailwind.css --minify",
+    "watch:css": "npx @tailwindcss/cli -i ./static/src/tailwind.css -o ./static/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0"
+  }
+}
