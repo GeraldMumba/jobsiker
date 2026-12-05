@@ -133,7 +133,10 @@ def update_application(request, pk):
     application = get_object_or_404(Application, pk=pk, user=request.user)
     form = ApplicationUpdateForm(request.POST or None, instance=application)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        application = form.save()
+        if application.status == Application.Status.APPLIED and application.applied_at is None:
+            application.applied_at = timezone.now()
+            application.save(update_fields=["applied_at", "updated_at"])
         messages.success(request, "Application updated.")
         return redirect("application_list")
     return render(request, "opportunities/application_edit.html", {"form": form, "application": application})
@@ -144,7 +147,9 @@ def profile(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     form = UserProfileForm(request.POST or None, instance=profile)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        profile = form.save()
+        profile.profile_completed = bool(profile.headline or profile.skills or profile.education or profile.experience)
+        profile.save(update_fields=["profile_completed"])
         messages.success(request, "Your career profile has been saved.")
         return redirect("profile")
     return render(request, "opportunities/profile.html", {"form": form})
