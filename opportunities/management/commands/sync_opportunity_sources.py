@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import slugify
 
-from opportunities.models import Opportunity, OpportunitySource, SourceSyncLog
+from opportunities.models import Category, Opportunity, OpportunitySource, SourceSyncLog
 
 
 USER_AGENT = "JobSikerOpportunityIndexer/1.0 (+https://github.com/GeraldMumba/jobsiker)"
@@ -99,6 +99,49 @@ def infer_opportunity_kind(default_kind, entry):
     if re.search(r"\bintern(?:ship)?\b", content):
         return Opportunity.Kind.INTERNSHIP
     return default_kind
+
+
+def infer_opportunity_category(default_category, entry, metadata=None):
+    """
+    Choose a category only when the title or UN classification metadata
+    provides a reasonably clear signal. Otherwise retain the source default.
+    """
+    title = strip_tags(entry.get("title", "")).strip()
+    summary = strip_tags(entry.get("summary", "")).strip()
+    metadata = metadata or {}
+    content = " ".join([
+        title,
+        summary,
+        metadata.get("Job Family", ""),
+        metadata.get("Job Network", ""),
+        metadata.get("Department/Office", ""),
+        metadata.get("Recruitment Type", ""),
+    ]).lower()
+
+    if infer_opportunity_kind(Opportunity.Kind.JOB, entry) == Opportunity.Kind.INTERNSHIP:
+        category_name = "Internships & Graduate"
+    elif re.search(r"\\b(scholarship|bursary|tuition award)\\b", content):
+        category_name = "Scholarships & Grants"
+    elif re.search(r"\\b(grant|grant funding|funding opportunity|fellowship)\\b", content):
+        category_name = "Scholarships & Grants"
+    elif re.search(r"\\b(hackathon|buildathon|coding challenge|innovation challenge|competition)\\b", content):
+        category_name = "Hackathons & Competitions"
+    elif re.search(r"\\b(conference|workshop|seminar|summit|webinar|meetup)\\b", content):
+        category_name = "Events & Conferences"
+    elif re.search(r"\\b(software|information technology|\bit\b|cybersecurity|data science|artificial intelligence|computer science|programmer|developer)\\b", content):
+        category_name = "Computer Science & IT"
+    elif re.search(r"\\b(engineer|engineering|civil works|mechanical|electrical engineering)\\b", content):
+        category_name = "Engineering"
+    elif re.search(r"\\b(health|medical|medicine|nurs|clinical|public health|epidemiology)\\b", content):
+        category_name = "Healthcare & Nursing"
+    elif re.search(r"\\b(finance|account|audit|banking|business|economics|procurement)\\b", content):
+        category_name = "Business & Finance"
+    elif re.search(r"\\b(education|teacher|teaching|academic|research|learning)\\b", content):
+        category_name = "Education & Research"
+    else:
+        return default_category
+
+    return Category.objects.filter(name=category_name, is_active=True).first() or default_category
 
 
 def upsert_opportunity(source, link, defaults):
@@ -196,7 +239,7 @@ class Command(BaseCommand):
                     "organisation": organisation[:180],
                     "summary": summary,
                     "description": description,
-                    "category": source.category,
+                    "category": infer_opportunity_category(source.category, entry, metadata),
                     "kind": infer_opportunity_kind(source.default_kind, entry),
                     "country": source.default_country,
                     "location": location[:160],
