@@ -95,7 +95,7 @@ def dashboard(request):
 
 @login_required
 def saved_opportunities(request):
-    bookmarks = Bookmark.objects.filter(user=request.user, opportunity__status=Opportunity.Status.PUBLISHED).select_related("opportunity", "opportunity__category")
+    bookmarks = Bookmark.objects.filter(\n        user=request.user,\n        opportunity__status=Opportunity.Status.PUBLISHED,\n    ).filter(\n        Q(opportunity__deadline__isnull=True)\n        | Q(opportunity__deadline__gt=timezone.now())\n    ).select_related("opportunity", "opportunity__category")
     return render(request, "opportunities/saved.html", {"bookmarks": bookmarks})
 
 
