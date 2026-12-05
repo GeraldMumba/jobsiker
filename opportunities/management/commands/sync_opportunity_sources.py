@@ -300,6 +300,12 @@ class Command(BaseCommand):
             log.error = source.last_error
             self.stderr.write(self.style.ERROR(f"{source.name}: {source.last_error}"))
         finally:
+            # Persist progress even if a later feed entry fails. Imports are
+            # intentionally not rolled back, so the audit log must reflect
+            # work completed before the error.
+            log.created_count = counts["created"]
+            log.updated_count = counts["updated"]
+            log.skipped_count = counts["skipped"]
             source.save(update_fields=["last_fetched_at", "last_success_at", "last_error"])
             log.finished_at = timezone.now()
             log.save()
