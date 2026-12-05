@@ -152,6 +152,7 @@ class OpportunitySourceTests(TestCase):
             ({"Job Family": "Data Analytics and Management"}, "Computer Science & IT"),
             ({"Job Family": "Social Affairs"}, "Humanitarian & Development"),
             ({"Job Family": "Sustainable Development"}, "Humanitarian & Development"),
+            ({"Job Family": "Language"}, "Education & Research"),
             ({"Job Family": "Economic Affairs"}, "Humanitarian & Development"),
             ({"Job Family": "Administration"}, "Public Service & Administration"),
         )
@@ -177,6 +178,9 @@ class OpportunitySourceTests(TestCase):
             ({"title": "Reports Assistant", "summary": ""}, {"Job Family": "Statistics"}, "Education & Research"),
             ({"title": "Asistente de investigación sobre asuntos macroeconómicos, fiscales y de precios", "summary": ""}, {"Job Family": "Economic Affairs"}, "Business & Finance"),
             ({"title": "Sustainable Development Officer", "summary": ""}, {"Job Family": "Sustainable Development"}, "Humanitarian & Development"),
+            ({"title": "Field Translator", "summary": ""}, {"Job Family": "Language"}, "Education & Research"),
+            ({"title": "Language Assistant (Pashto/Dari)", "summary": ""}, {"Job Family": "Language"}, "Education & Research"),
+            ({"title": "Part-Time Language Teachers (English) - Candidate Pool", "summary": ""}, {"Job Family": "Language"}, "Education & Research"),
             ({"title": "Intern", "summary": ""}, {"Recruitment Type": "Intern"}, "Internships & Graduate"),
         )
         for entry, metadata, expected_name in cases:
@@ -191,6 +195,10 @@ class OpportunitySourceTests(TestCase):
             ({"title": "Consultancy on Post-Quantum Cryptography", "summary": ""}, "Computer Science & IT"),
             ({"title": "Research Assistant on Macroeconomic and Fiscal Affairs", "summary": ""}, "Business & Finance"),
             ({"title": "Air Operations Assistant", "summary": ""}, "Logistics & Transport"),
+            ({"title": "Data Analysis Consultant", "summary": ""}, "Computer Science & IT"),
+            ({"title": "Energy Efficiency Specialist", "summary": ""}, "Environment & Sustainability"),
+            ({"title": "Consultant AI Track", "summary": "Supports a conference programme."}, "Computer Science & IT"),
+            ({"title": "Data Specialist, Data Analysis", "summary": "Data analytics role."}, "Computer Science & IT"),
         )
         for entry, expected_name in cases:
             with self.subTest(entry=entry):
