@@ -61,9 +61,15 @@ class OpportunitySourceAdmin(admin.ModelAdmin):
 
 @admin.register(SourceSyncLog)
 class SourceSyncLogAdmin(admin.ModelAdmin):
-    list_display = ("source", "started_at", "finished_at", "fetched_count", "created_count", "updated_count", "skipped_count")
+    list_display = ("source", "started_at", "finished_at", "has_error", "fetched_count", "created_count", "updated_count", "skipped_count")
     list_filter = ("source",)
+    search_fields = ("source__name", "error")
     readonly_fields = ("source", "started_at", "finished_at", "fetched_count", "created_count", "updated_count", "skipped_count", "error")
+
+    @admin.display(boolean=True, description="Failed")
+    def has_error(self, obj):
+        return bool(obj.error)
+
     def has_add_permission(self, request):
         return False
     def has_change_permission(self, request, obj=None):
