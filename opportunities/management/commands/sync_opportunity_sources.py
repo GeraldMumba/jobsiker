@@ -61,7 +61,7 @@ def un_metadata(entry):
     metadata = {}
     for index, label in enumerate(labels):
         next_labels = "|".join(re.escape(item) for item in labels[index + 1:])
-        pattern = rf"(?:^|\\s){re.escape(label)}\\s*:\\s*(.*?)(?=\\s+(?:{next_labels})\\s*:|$)"
+        pattern = rf"(?:^|\s){re.escape(label)}\s*:\s*(.*?)(?=\s+(?:{next_labels})\s*:|$)"
         match = re.search(pattern, text, flags=re.IGNORECASE)
         if match:
             value = " ".join(match.group(1).split()).strip(" ;")
@@ -74,7 +74,7 @@ def un_feed_date(value, *, end_of_day=False):
     """Convert an UN feed date to an aware datetime in New York time."""
     if not value:
         return None
-    match = re.search(r"\\b(\\d{1,2}/\\d{1,2}/\\d{4})\\b", value)
+    match = re.search(r"\b(\d{1,2}/\d{1,2}/\d{4})\b", value)
     if not match:
         return None
     try:
