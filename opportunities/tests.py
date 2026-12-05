@@ -165,6 +165,7 @@ class OpportunitySourceTests(TestCase):
     def test_category_classifier_handles_remaining_un_metadata_and_title_signals(self):
         cases = (
             ({"title": "Administrative Officer", "summary": ""}, {"Job Family": "Administration"}, "Public Service & Administration"),
+            ({"title": "Senior Administrative Assistant-Limited duration contract", "summary": ""}, {"Job Network": "Legal", "Job Family": "Legal Affairs"}, "Public Service & Administration"),
             ({"title": "Associate Environmental Affairs Officer (temporary)", "summary": ""}, {"Job Network": "Legal", "Job Family": "Legal Affairs"}, "Environment & Sustainability"),
             ({"title": "HUMAN RIGHTS OFFICER/ INVESTIGATOR", "summary": ""}, {"Job Family": "Human Rights Affairs"}, "Law & Governance"),
             ({"title": "Political Affairs Officer", "summary": ""}, {"Job Network": "Political, Peace and Humanitarian", "Job Family": "Political Affairs"}, "Humanitarian & Development"),
