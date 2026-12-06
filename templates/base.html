@@ -26,6 +26,8 @@
     <div class="nav-actions">
       {% if user.is_authenticated %}
         <a class="nav-dashboard" href="{% url 'dashboard' %}">My workspace</a>
+        <a class="nav-dashboard" href="{% url 'saved_opportunities' %}">Saved</a>
+        <a class="nav-dashboard" href="{% url 'application_list' %}">Applications</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-login" type="submit">Sign out</button></form>
       {% else %}
         <a class="nav-login" href="{% url 'login' %}">Sign in</a>
@@ -36,7 +38,7 @@
   </div>
   <nav class="mobile-nav" data-mobile-menu hidden>
     <a href="{% url 'opportunity_list' %}">Explore opportunities</a><a href="{% url 'opportunity_list' %}?type=internship">Internships</a><a href="{% url 'opportunity_list' %}?type=scholarship">Scholarships</a>
-    {% if user.is_authenticated %}<a href="{% url 'dashboard' %}">My workspace</a>{% else %}<a href="{% url 'login' %}">Sign in</a><a href="{% url 'signup' %}">Create account</a>{% endif %}
+    {% if user.is_authenticated %}<a href="{% url 'dashboard' %}">My workspace</a><a href="{% url 'saved_opportunities' %}">Saved opportunities</a><a href="{% url 'application_list' %}">Application tracker</a>{% else %}<a href="{% url 'login' %}">Sign in</a><a href="{% url 'signup' %}">Create account</a>{% endif %}
   </nav>
 </header>
 {% if messages %}<div class="message-stack">{% for message in messages %}<div class="flash {{ message.tags }}" data-message role="status">{{ message }}<button data-dismiss aria-label="Dismiss">×</button></div>{% endfor %}</div>{% endif %}
