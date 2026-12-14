@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="auth-card" style="text-align: center;">
+    <span class="eyebrow eyebrow-badge">404 · Not found</span>
+    <h1>We couldn't find that page.</h1>
+    <p>The opportunity may have expired, moved, or the link may be mistyped.</p>
+    <div class="detail-action-buttons" style="justify-content: center;">
+      <a class="button" href="{% url 'opportunity_list' %}">Explore opportunities</a>
+      <a class="button button-outline" href="{% url 'home' %}">Go home</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,23 +1,183 @@
-{% extends "base.html" %}{% block title %}Find jobs, internships & opportunities{% endblock %}
+{% extends "base.html" %}
+{% block title %}Find jobs, internships &amp; opportunities{% endblock %}
+
 {% block content %}
-<section class="hero">
-  <div class="hero-glow"></div><div class="hero-inner">
-    <div class="hero-copy"><div class="eyebrow eyebrow-light"><span class="pulse-dot"></span> YOUR OPPORTUNITY STARTS HERE</div>
-      <h1>Find the work.<br><em>Build the future.</em></h1>
-      <p class="hero-lead">One place for jobs, internships, scholarships and experiences that move your life forward — in Zambia and around the world.</p>
-      <form class="hero-search" action="{% url 'opportunity_list' %}" method="get"><span class="search-icon">⌕</span><input name="q" aria-label="Search opportunities" placeholder="Role, skill, organisation or keyword"><select name="country" aria-label="Country"><option value="">Anywhere</option><option value="Zambia">Zambia</option><option value="South Africa">South Africa</option><option value="Remote">Remote</option></select><button type="submit">Explore <span>→</span></button></form>
-      <div class="hero-meta"><span>✦ Curated opportunities</span><span>◎ Source-linked listings</span><span>↗ Made for your next step</span></div>
+<section class="hero-light">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <div class="eyebrow eyebrow-badge">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>{{ opportunity_count }} open opportunit{{ opportunity_count|pluralize:"y,ies" }} across {{ category_count }} field{{ category_count|pluralize }}</span>
+      </div>
+      <h1>Find the right role.<br><em>Move forward clearly.</em></h1>
+      <p class="hero-lead">
+        JobSiker brings together jobs, internships, scholarships, grants and career programmes in Zambia and worldwide — with transparent source links and a calm workspace to track every application.
+      </p>
+
+      <form class="hero-search" action="{% url 'opportunity_list' %}" method="get">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input name="q" aria-label="Search opportunities" placeholder="Role, skill, organisation or keyword">
+        <select name="country" aria-label="Filter by country or remote">
+          <option value="">Anywhere</option>
+          {% for c in country_choices %}
+            <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
+          {% if "Zambia" not in country_choices %}
+            <option value="Zambia">Zambia</option>
+          {% endif %}
+          <option value="Remote">Remote</option>
+        </select>
+        <button class="button" type="submit">Explore <span aria-hidden="true">→</span></button>
+      </form>
+
+      <div class="hero-actions">
+        <a class="button button-outline button-small" href="{% url 'opportunity_list' %}">Browse all listings</a>
+        {% if user.is_authenticated %}
+          <a class="text-link" href="{% url 'dashboard' %}">Go to my workspace <span aria-hidden="true">→</span></a>
+        {% else %}
+          <a class="text-link" href="{% url 'signup' %}">Create free workspace <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </div>
+
+      <div class="hero-meta">
+        <span>✦ Source-attributed listings</span>
+        <span>◎ Official application links</span>
+        <span>↗ Built-in application tracker</span>
+      </div>
     </div>
-    <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-orb"><span>YOUR<br><b>NEXT</b><br>MOVE<span class="orb-period">.</span></span></div><div class="float-card float-top"><span class="float-icon">✳</span><span><b>Think bigger</b><small>Opportunities without borders</small></span></div><div class="float-card float-bottom"><span class="float-icon float-green">↗</span><span><b>Make it happen</b><small>One discovery at a time</small></span></div></div>
-  </div><div class="hero-bottom"><span>START LOCAL. THINK GLOBAL.</span><span>JOBS · LEARNING · FUNDING · COMMUNITY</span></div>
+
+    <aside class="hero-panel" aria-label="Directory snapshot">
+      <div class="hero-panel-header">
+        <strong>Directory snapshot</strong>
+        <span class="badge badge-green">Live database</span>
+      </div>
+      <div class="hero-stat-pair">
+        <div class="hero-mini-stat">
+          <strong>{{ opportunity_count }}</strong>
+          <span>Open published listing{{ opportunity_count|pluralize }}</span>
+        </div>
+        <div class="hero-mini-stat">
+          <strong>{{ category_count }}</strong>
+          <span>Active career categor{{ category_count|pluralize:"y,ies" }}</span>
+        </div>
+      </div>
+      <div class="hero-pillar-list">
+        <div class="hero-pillar">
+          <span class="hero-pillar-icon" aria-hidden="true">1</span>
+          <div>
+            <b>Discover with clear filters</b>
+            <small>Search by keyword, field, location, work mode, compensation, and deadline.</small>
+          </div>
+        </div>
+        <div class="hero-pillar">
+          <span class="hero-pillar-icon" aria-hidden="true">2</span>
+          <div>
+            <b>Verify at the source</b>
+            <small>Every listing preserves its original publisher, URL, and last-checked timestamp.</small>
+          </div>
+        </div>
+        <div class="hero-pillar">
+          <span class="hero-pillar-icon" aria-hidden="true">3</span>
+          <div>
+            <b>Organise your applications</b>
+            <small>Bookmark roles, record stages from Interested to Offer, and watch deadlines.</small>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
 </section>
-<section class="trust-strip"><div><strong>01</strong><span>Discover opportunities<br><small>Across industries and borders</small></span></div><div><strong>02</strong><span>Know the source<br><small>Original links and clear details</small></span></div><div><strong>03</strong><span>Stay organised<br><small>Save and track your next steps</small></span></div></section>
+
+<section class="trust-strip-wrap">
+  <div class="trust-strip">
+    <div class="trust-item">
+      <span class="trust-num" aria-hidden="true">01</span>
+      <div>
+        <b>Discover opportunities</b>
+        <small>Jobs, internships, scholarships, fellowships and events across sectors.</small>
+      </div>
+    </div>
+    <div class="trust-item">
+      <span class="trust-num" aria-hidden="true">02</span>
+      <div>
+        <b>Know the source</b>
+        <small>Direct publisher links and honest review status — never fabricated claims.</small>
+      </div>
+    </div>
+    <div class="trust-item">
+      <span class="trust-num" aria-hidden="true">03</span>
+      <div>
+        <b>Stay organised</b>
+        <small>Save shortlists, track progress notes, and build your career profile.</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-surface">
+  <div class="section-inner">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Published opportunities</span>
+        <h2>Opportunities worth <em>a closer look.</em></h2>
+        <p>Reviewed listings published from their original organisations. Confirm details at the source before applying.</p>
+      </div>
+      <a class="text-link" href="{% url 'opportunity_list' %}">View full directory <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <div class="opportunity-grid">
+      {% for opportunity in latest_opportunities %}
+        {% include "opportunities/partials/card.html" %}
+      {% empty %}
+        <div class="empty-state">
+          <div class="empty-symbol" aria-hidden="true">✳</div>
+          <h3>Open opportunities will appear here as they are reviewed.</h3>
+          <p>JobSiker only publishes reviewed listings with valid sources and active deadlines. Visit the directory or check back shortly.</p>
+          <a class="button button-outline button-small" href="{% url 'opportunity_list' %}">Open directory</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
 <section class="section-block">
-  <div class="section-heading"><div><span class="eyebrow">EXPLORE YOUR POSSIBILITIES</span><h2>There is more than one way <em>forward.</em></h2><p>Find the opportunity that fits where you are — and where you want to go.</p></div><a class="text-link" href="{% url 'opportunity_list' %}">Explore all <span>↗</span></a></div>
-  <div class="category-grid">{% for category in categories %}<a class="category-card" href="{% url 'category_detail' category.slug %}"><span class="category-icon">{{ category.icon }}</span><span><b>{{ category.name }}</b><small>{{ category.description|default:"Explore opportunities" }}</small></span><span class="category-arrow">↗</span></a>{% empty %}<div class="empty-note">Opportunity categories are being prepared. Check back soon.</div>{% endfor %}</div>
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">Explore by field</span>
+      <h2>There is more than one way <em>forward.</em></h2>
+      <p>Choose a category to jump straight into relevant open opportunities.</p>
+    </div>
+    <a class="text-link" href="{% url 'opportunity_list' %}">Explore all <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="category-grid">
+    {% for category in categories %}
+      <a class="category-card" href="{% url 'category_detail' category.slug %}">
+        <span class="category-icon" aria-hidden="true">{{ category.icon }}</span>
+        <span class="category-card-body">
+          <b>{{ category.name }}</b>
+          <small>{{ category.description|default:"Explore opportunities in this field." }}</small>
+          <span class="category-count">{{ category.open_count }} open listing{{ category.open_count|pluralize }}</span>
+        </span>
+      </a>
+    {% empty %}
+      <div class="empty-state">
+        <h3>Categories are being prepared.</h3>
+        <p>Check back soon or browse all available listings in the directory.</p>
+      </div>
+    {% endfor %}
+  </div>
 </section>
-<section class="section-block section-muted"><div class="section-heading"><div><span class="eyebrow">FRESH POSSIBILITIES</span><h2>Opportunities worth <em>a closer look.</em></h2><p>Listings published by their original organisations. Always check the source before applying.</p></div><a class="text-link" href="{% url 'opportunity_list' %}">View directory <span>↗</span></a></div>
-  <div class="opportunity-grid">{% for opportunity in latest_opportunities %}{% include "opportunities/partials/card.html" %}{% empty %}<div class="empty-state"><span class="empty-symbol">✳</span><h3>Your next opportunity belongs here.</h3><p>We're setting up the directory. New listings will appear here once they have been added and reviewed.</p><a href="{% url 'opportunity_list' %}" class="text-link">Explore the directory →</a></div>{% endfor %}</div>
+
+<section class="cta-section">
+  <div class="cta-band">
+    <div>
+      <span class="eyebrow">Your journey, your way</span>
+      <h2>Make every opportunity count.</h2>
+      <p>Create your free workspace to save shortlists, track application stages, monitor closing dates, and get profile-based recommendations.</p>
+    </div>
+    <a class="button" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'signup' %}{% endif %}">
+      {% if user.is_authenticated %}Open my workspace{% else %}Build your workspace{% endif %} <span aria-hidden="true">↗</span>
+    </a>
+  </div>
 </section>
-<section class="cta-band"><div><span class="eyebrow eyebrow-light">YOUR JOURNEY, YOUR WAY</span><h2>Make every opportunity<br>count.</h2><p>Create your free workspace to save opportunities and keep your applications on track.</p></div><a class="button button-light" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'signup' %}{% endif %}">Build your workspace <span>↗</span></a></section>
 {% endblock %}

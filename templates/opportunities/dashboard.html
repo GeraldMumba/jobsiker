@@ -1,2 +1,202 @@
-{% extends "base.html" %}{% block title %}Your workspace{% endblock %}
-{% block content %}<section class="workspace-hero"><div><span class="eyebrow eyebrow-light">YOUR JOBSIKER WORKSPACE</span><h1>Good to have you here, {{ user.first_name|default:user.username }}.</h1><p>A little progress, consistently made, takes you a long way.</p></div><a class="button button-light" href="{% url 'opportunity_list' %}">Explore opportunities ↗</a></section><section class="workspace-content"><div class="stat-grid"><a class="stat-card" href="{% url 'saved_opportunities' %}"><span>♡</span><strong>{{ saved_count }}</strong><small>Saved opportunities</small></a><a class="stat-card" href="{% url 'application_list' %}"><span>↗</span><strong>{{ application_count }}</strong><small>Tracked applications</small></a><a class="stat-card" href="{% url 'profile' %}"><span>✳</span><strong>{% if profile.profile_completed %}Ready{% else %}Build{% endif %}</strong><small>Your career profile</small></a></div><div class="workspace-columns"><section class="workspace-panel"><div class="panel-heading"><div><span class="eyebrow">KEEP MOVING</span><h2>Recent applications</h2></div><a class="text-link" href="{% url 'application_list' %}">View all →</a></div>{% for application in applications %}<div class="application-row"><div><b>{{ application.opportunity.title }}</b><small>{{ application.opportunity.organisation }}</small></div><span class="status-pill">{{ application.get_status_display }}</span></div>{% empty %}<div class="empty-inline">Your application tracker is ready when you are. <a href="{% url 'opportunity_list' %}">Find an opportunity →</a></div>{% endfor %}</section><section class="workspace-panel profile-prompt"><span class="profile-symbol">✧</span><span class="eyebrow">YOUR CAREER PROFILE</span><h2>Help opportunities find you.</h2><p>Add your interests, skills and education. This will power future personalised recommendations and CV tools.</p><a class="button button-wide" href="{% url 'profile' %}">Update profile →</a></section></div></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Your workspace{% endblock %}
+
+{% block content %}
+<section class="workspace-hero">
+  <div class="workspace-hero-inner">
+    <div>
+      <span class="eyebrow eyebrow-badge">Your JobSiker workspace</span>
+      <h1>Good to have you here, {{ user.first_name|default:user.username }}.</h1>
+      <p>Track applications, monitor upcoming deadlines, and discover matches tailored to your profile.</p>
+    </div>
+    <div class="detail-action-buttons">
+      <a class="button button-outline" href="{% url 'profile' %}">Edit career profile</a>
+      <a class="button" href="{% url 'opportunity_list' %}">Explore opportunities ↗</a>
+    </div>
+  </div>
+</section>
+
+<section class="workspace-content">
+  <div class="stat-grid">
+    <a class="stat-card" href="{% url 'saved_opportunities' %}">
+      <span class="stat-icon" aria-hidden="true">♡</span>
+      <strong>{{ saved_count }}</strong>
+      <small>Saved opportunities</small>
+    </a>
+    <a class="stat-card" href="{% url 'application_list' %}">
+      <span class="stat-icon" aria-hidden="true">↗</span>
+      <strong>{{ application_count }}</strong>
+      <small>Tracked applications</small>
+    </a>
+    <a class="stat-card" href="{% url 'application_list' %}">
+      <span class="stat-icon" aria-hidden="true">⚡</span>
+      <strong>{{ in_progress_count }}</strong>
+      <small>Applications in progress</small>
+    </a>
+    <a class="stat-card" href="{% url 'profile' %}">
+      <span class="stat-icon" aria-hidden="true">✳</span>
+      <strong>{{ completion_percentage }}%</strong>
+      <small>Career profile complete</small>
+    </a>
+  </div>
+
+  <div class="workspace-columns">
+    <div class="workspace-stack">
+      <section class="workspace-panel" aria-labelledby="recent-apps-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Application pipeline</span>
+            <h2 id="recent-apps-heading">Recent tracked applications</h2>
+          </div>
+          <a class="text-link" href="{% url 'application_list' %}">View all →</a>
+        </div>
+
+        {% for application in applications %}
+          <div class="application-row">
+            <div>
+              <b>
+                {% if application.opportunity.is_open %}
+                  <a href="{% url 'opportunity_detail' application.opportunity.slug %}">{{ application.opportunity.title }}</a>
+                {% else %}
+                  {{ application.opportunity.title }}
+                {% endif %}
+              </b>
+              <small>
+                {{ application.opportunity.organisation }}
+                {% if application.opportunity.deadline %}
+                  · Closes {{ application.opportunity.deadline|date:"j M Y" }}
+                {% endif %}
+              </small>
+            </div>
+            <div class="application-action-links">
+              <span class="badge {% if application.status == 'offer' %}badge-green{% elif application.status == 'rejected' or application.status == 'withdrawn' %}badge-rose{% elif application.status == 'interview' %}badge-amber{% else %}badge-blue{% endif %}">
+                {{ application.get_status_display }}
+              </span>
+              <a class="text-link" href="{% url 'update_application' application.pk %}">Update</a>
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty-inline">
+            Your application tracker is ready when you are.
+            <a href="{% url 'opportunity_list' %}">Find an opportunity to track →</a>
+          </div>
+        {% endfor %}
+      </section>
+
+      <section class="workspace-panel" aria-labelledby="deadlines-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Stay ahead</span>
+            <h2 id="deadlines-heading">Upcoming deadlines (next 30 days)</h2>
+          </div>
+          <a class="text-link" href="{% url 'opportunity_list' %}?sort=deadline_soon">Browse by deadline →</a>
+        </div>
+
+        {% for item in upcoming_deadlines %}
+          <div class="application-row">
+            <div>
+              <b><a href="{% url 'opportunity_detail' item.slug %}">{{ item.title }}</a></b>
+              <small>{{ item.organisation }} · {{ item.display_location }}</small>
+            </div>
+            <span class="badge {% if item.is_closing_soon %}badge-amber{% else %}badge-blue{% endif %}">
+              {{ item.deadline|date:"j M Y" }}
+            </span>
+          </div>
+        {% empty %}
+          <div class="empty-inline">
+            No saved or tracked opportunities are closing within the next 30 days.
+          </div>
+        {% endfor %}
+      </section>
+
+      <section class="workspace-panel" aria-labelledby="recommendations-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Matched to your profile</span>
+            <h2 id="recommendations-heading">Recommended opportunities</h2>
+          </div>
+          <a class="text-link" href="{% url 'opportunity_list' %}">Explore directory →</a>
+        </div>
+
+        {% if recommended_opportunities %}
+          {% for opp in recommended_opportunities %}
+            <div class="application-row">
+              <div>
+                <b><a href="{% url 'opportunity_detail' opp.slug %}">{{ opp.title }}</a></b>
+                <small>{{ opp.organisation }} · {{ opp.category.name }} · {{ opp.display_location }}</small>
+              </div>
+              <a class="text-link" href="{% url 'opportunity_detail' opp.slug %}">View →</a>
+            </div>
+          {% endfor %}
+        {% elif profile.profile_completed %}
+          <div class="empty-inline">
+            No current open listings directly matched your saved categories or keywords yet.
+            <a href="{% url 'opportunity_list' %}">Browse all open listings →</a>
+          </div>
+        {% else %}
+          <div class="empty-inline">
+            Add your preferred categories, interests, skills, or location preferences to see tailored recommendations from live listings.
+            <a href="{% url 'profile' %}">Complete your profile →</a>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="workspace-stack">
+      <section class="workspace-panel" aria-labelledby="profile-progress-heading">
+        <span class="eyebrow">Career profile</span>
+        <h2 id="profile-progress-heading" style="margin-top:6px;">Profile completeness: {{ completion_percentage }}%</h2>
+        <p style="font-size:13px;color:var(--muted);margin:4px 0 0;">
+          {% if profile.headline %}
+            <strong>{{ profile.headline }}</strong> · {{ profile.country }}
+          {% else %}
+            Share your interests, skills, and preferences to personalise your workspace.
+          {% endif %}
+        </p>
+
+        <div class="progress-track" role="progressbar" aria-valuenow="{{ completion_percentage }}" aria-valuemin="0" aria-valuemax="100" aria-label="Career profile completion">
+          <div class="progress-fill" style="width: {{ completion_percentage }}%;"></div>
+        </div>
+
+        <ul class="checklist">
+          {% for item in completion_checklist %}
+            <li>
+              <span class="checklist-mark {% if item.done %}is-done{% else %}is-todo{% endif %}" aria-hidden="true">
+                {% if item.done %}✓{% else %}○{% endif %}
+              </span>
+              <span>{{ item.label }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <a class="button button-wide" href="{% url 'profile' %}">Update career profile →</a>
+      </section>
+
+      <section class="workspace-panel" aria-labelledby="saved-preview-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Shortlist</span>
+            <h2 id="saved-preview-heading">Saved opportunities</h2>
+          </div>
+          <a class="text-link" href="{% url 'saved_opportunities' %}">View all →</a>
+        </div>
+
+        {% for bookmark in saved_opportunities_preview %}
+          <div class="application-row">
+            <div>
+              <b><a href="{% url 'opportunity_detail' bookmark.opportunity.slug %}">{{ bookmark.opportunity.title }}</a></b>
+              <small>{{ bookmark.opportunity.organisation }}</small>
+            </div>
+            <a class="text-link" href="{% url 'opportunity_detail' bookmark.opportunity.slug %}">Open →</a>
+          </div>
+        {% empty %}
+          <div class="empty-inline">
+            No saved opportunities yet.
+            <a href="{% url 'opportunity_list' %}">Explore open roles →</a>
+          </div>
+        {% endfor %}
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,1 +1,88 @@
-<article class="opportunity-card" data-opportunity-card><div class="card-topline"><span class="kind-tag">{{ opportunity.get_kind_display }}</span>{% if opportunity.is_remote %}<span class="remote-tag">Remote</span>{% endif %}</div><h3><a href="{% url 'opportunity_detail' opportunity.slug %}">{{ opportunity.title }}</a></h3><p class="org-name">{{ opportunity.organisation }}</p><p class="card-summary">{{ opportunity.summary }}</p><div class="card-meta"><span>⌖ {{ opportunity.location|default:opportunity.country }}</span>{% if opportunity.deadline %}<span>◷ Closes {{ opportunity.deadline|date:"j M Y" }}</span>{% endif %}</div><div class="card-footer"><span class="source-note">↗ {{ opportunity.source_name }}</span><a href="{% url 'opportunity_detail' opportunity.slug %}" aria-label="View {{ opportunity.title }}">View details <span>→</span></a></div></article>
+{% load opportunity_extras %}
+<article class="opportunity-card" data-opportunity-card>
+  <div class="card-topline">
+    <div class="card-badges">
+      <span class="badge badge-blue">{{ opportunity.get_kind_display }}</span>
+      {% if opportunity.is_remote or opportunity.work_mode == "remote" %}
+        <span class="badge badge-green">Remote</span>
+      {% elif opportunity.work_mode == "hybrid" %}
+        <span class="badge badge-neutral">Hybrid</span>
+      {% endif %}
+      {% if opportunity.experience_level %}
+        <span class="badge badge-neutral">{{ opportunity.experience_level }}</span>
+      {% endif %}
+      {% if not opportunity.is_paid %}
+        <span class="badge badge-neutral">Unpaid</span>
+      {% endif %}
+      {% if opportunity.is_closing_soon %}
+        <span class="badge badge-amber">Closing soon</span>
+      {% endif %}
+    </div>
+
+    {% if user.is_authenticated %}
+      <form class="bookmark-chip-form" method="post" action="{% url 'toggle_bookmark' opportunity.slug %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button
+          class="bookmark-chip {% if bookmarked_ids and opportunity.id in bookmarked_ids %}is-saved{% endif %}"
+          type="submit"
+          aria-pressed="{% if bookmarked_ids and opportunity.id in bookmarked_ids %}true{% else %}false{% endif %}"
+          aria-label="{% if bookmarked_ids and opportunity.id in bookmarked_ids %}Remove {{ opportunity.title }} from saved{% else %}Save {{ opportunity.title }}{% endif %}"
+        >
+          <span class="bookmark-heart" aria-hidden="true">{% if bookmarked_ids and opportunity.id in bookmarked_ids %}♥{% else %}♡{% endif %}</span>
+          <span>{% if bookmarked_ids and opportunity.id in bookmarked_ids %}Saved{% else %}Save{% endif %}</span>
+        </button>
+      </form>
+    {% else %}
+      <a
+        class="bookmark-chip"
+        href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}"
+        aria-label="Sign in to save {{ opportunity.title }}"
+      >
+        <span class="bookmark-heart" aria-hidden="true">♡</span>
+        <span>Save</span>
+      </a>
+    {% endif %}
+  </div>
+
+  <h3><a href="{% url 'opportunity_detail' opportunity.slug %}">{{ opportunity.title }}</a></h3>
+  <p class="org-name">{{ opportunity.organisation }}</p>
+  <p class="card-summary">{{ opportunity|readable_summary }}</p>
+
+  <div class="card-meta">
+    <span class="card-meta-item">⌖ {{ opportunity.display_location }}</span>
+    <span class="card-meta-item">▤ {{ opportunity.category.name }}</span>
+    {% if opportunity.deadline %}
+      <span class="card-meta-item {% if opportunity.is_closing_soon %}card-meta-urgent{% endif %}">
+        ◷ Closes {{ opportunity.deadline|date:"j M Y" }}
+      </span>
+    {% else %}
+      <span class="card-meta-item">◷ Open-ended</span>
+    {% endif %}
+  </div>
+
+  <div class="card-footer">
+    <span class="source-note" title="Source: {{ opportunity.source_name }}">
+      {% if opportunity.verification == "verified" %}✓ Verified · {% elif opportunity.verification == "source_checked" %}◎ Source checked · {% endif %}{{ opportunity.source_name }}
+    </span>
+    <div class="card-footer-actions">
+      {% if tracked_applications and opportunity.id in tracked_applications %}
+        <span class="badge badge-green">Tracked</span>
+      {% endif %}
+      {% with apply_url=opportunity.application_url|safe_http_url %}
+        {% if apply_url %}
+          <a
+            class="card-apply-link"
+            href="{{ apply_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Apply on publisher site for {{ opportunity.title }}"
+          >Apply ↗</a>
+        {% endif %}
+      {% endwith %}
+      <a class="text-link" href="{% url 'opportunity_detail' opportunity.slug %}" aria-label="View details for {{ opportunity.title }}">
+        Details <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+</article>

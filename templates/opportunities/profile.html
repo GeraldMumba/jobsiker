@@ -1,1 +1,70 @@
-{% extends "base.html" %}{% block title %}Career profile{% endblock %}{% block content %}<section class="auth-section profile-form-section"><div class="auth-card auth-card-wide"><span class="eyebrow">YOUR CAREER STORY</span><h1>Build your profile.</h1><p>Share accurate details about your background. Your profile will support future opportunity matching and CV creation.</p><form method="post" class="form-stack">{% csrf_token %}{{ form.as_p }}<button class="button button-wide" type="submit">Save career profile →</button></form><p class="auth-foot"><a href="{% url 'dashboard' %}">← Back to workspace</a></p></div></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Career profile{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="auth-card auth-card-wide">
+    <span class="eyebrow eyebrow-badge">Your career story</span>
+    <h1>Build your profile.</h1>
+    <p>
+      Share accurate details about your background and preferences. JobSiker uses this only to personalise your workspace recommendations — never shared publicly.
+    </p>
+
+    <div class="source-panel" style="margin: 0 0 22px; padding: 16px 18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <strong style="font-size:14px;">Profile completeness</strong>
+        <span class="badge badge-blue">{{ completion_percentage }}%</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuenow="{{ completion_percentage }}" aria-valuemin="0" aria-valuemax="100" aria-label="Career profile completion">
+        <div class="progress-fill" style="width: {{ completion_percentage }}%;"></div>
+      </div>
+      <ul class="checklist" style="margin-bottom:0;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));">
+        {% for item in completion_checklist %}
+          <li>
+            <span class="checklist-mark {% if item.done %}is-done{% else %}is-todo{% endif %}" aria-hidden="true">
+              {% if item.done %}✓{% else %}○{% endif %}
+            </span>
+            <span>{{ item.label }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        {{ form.non_field_errors }}
+      {% endif %}
+
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% if field.name == "preferred_categories" %}
+            <div class="checkbox-grid" role="group" aria-label="{{ field.label }}">
+              {% for checkbox in field %}
+                <label class="checkbox-option">
+                  {{ checkbox.tag }}
+                  <span>{{ checkbox.choice_label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          {% else %}
+            {{ field }}
+          {% endif %}
+          {% if field.help_text %}
+            <span class="helptext">{{ field.help_text }}</span>
+          {% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+
+      <button class="button button-wide" type="submit" style="margin-top: 18px;">Save career profile →</button>
+    </form>
+
+    <p class="auth-foot">
+      <a href="{% url 'dashboard' %}">← Back to workspace</a>
+      · <a href="{% url 'password_change' %}">Change password</a>
+    </p>
+  </div>
+</section>
+{% endblock %}
