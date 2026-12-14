@@ -4,46 +4,114 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101b35">
-  <meta name="description" content="Discover verified jobs, internships, scholarships, grants, hackathons and career opportunities in Zambia and worldwide.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Discover source-linked jobs, internships, scholarships, grants, hackathons and career opportunities in Zambia and worldwide.">
   <title>{% block title %}Discover opportunities. Build your future.{% endblock %} · JobSiker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="{% static 'css/tailwind.css' %}" rel="stylesheet">
   <link href="{% static 'css/app.css' %}" rel="stylesheet">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="site-header">
   <div class="nav-wrap">
-    <a class="brand" href="{% url 'home' %}" aria-label="JobSiker home"><span class="brand-mark">J</span><span>Job<span class="brand-accent">Siker</span><small>YOUR NEXT CHAPTER STARTS HERE</small></span></a>
+    <a class="brand" href="{% url 'home' %}" aria-label="JobSiker home">
+      <span class="brand-mark" aria-hidden="true">J</span>
+      <span>Job<span class="brand-accent">Siker</span><small>Opportunity, with direction</small></span>
+    </a>
+
+    {% with current=request.resolver_match.url_name %}
     <nav class="desktop-nav" aria-label="Main navigation">
-      <a href="{% url 'opportunity_list' %}">Explore</a>
-      <a href="{% url 'opportunity_list' %}?type=internship">Internships</a>
-      <a href="{% url 'opportunity_list' %}?type=scholarship">Scholarships</a>
-      <a href="{% url 'opportunity_list' %}?type=hackathon">Events & challenges</a>
+      <a href="{% url 'opportunity_list' %}" class="{% if current == 'opportunity_list' and not request.GET.type %}is-active{% endif %}">Explore</a>
+      <a href="{% url 'opportunity_list' %}?type=internship" class="{% if request.GET.type == 'internship' %}is-active{% endif %}">Internships</a>
+      <a href="{% url 'opportunity_list' %}?type=scholarship" class="{% if request.GET.type == 'scholarship' %}is-active{% endif %}">Scholarships</a>
+      <a href="{% url 'opportunity_list' %}?type=hackathon" class="{% if request.GET.type == 'hackathon' %}is-active{% endif %}">Events &amp; challenges</a>
     </nav>
+
     <div class="nav-actions">
       {% if user.is_authenticated %}
-        <a class="nav-dashboard" href="{% url 'dashboard' %}">My workspace</a>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-login" type="submit">Sign out</button></form>
+        <a class="nav-pill-link {% if current == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard' %}">My workspace</a>
+        <a class="nav-pill-link {% if current == 'saved_opportunities' %}is-active{% endif %}" href="{% url 'saved_opportunities' %}">Saved</a>
+        <a class="nav-pill-link {% if current == 'application_list' or current == 'update_application' %}is-active{% endif %}" href="{% url 'application_list' %}">Applications</a>
+        <a class="nav-pill-link {% if current == 'profile' %}is-active{% endif %}" href="{% url 'profile' %}">Profile</a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="nav-signout" type="submit">Sign out</button>
+        </form>
       {% else %}
-        <a class="nav-login" href="{% url 'login' %}">Sign in</a>
-        <a class="button button-small" href="{% url 'signup' %}">Get started <span>↗</span></a>
+        <a class="nav-pill-link {% if current == 'login' %}is-active{% endif %}" href="{% url 'login' %}">Sign in</a>
+        <a class="button button-small" href="{% url 'signup' %}">Get started <span aria-hidden="true">→</span></a>
       {% endif %}
     </div>
-    <button class="mobile-toggle" data-mobile-menu-toggle aria-expanded="false" aria-label="Toggle navigation">☰</button>
+    {% endwith %}
+
+    <button class="mobile-toggle" type="button" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-nav-menu" aria-label="Toggle navigation menu">
+      <span aria-hidden="true">☰</span>
+    </button>
   </div>
-  <nav class="mobile-nav" data-mobile-menu hidden>
-    <a href="{% url 'opportunity_list' %}">Explore opportunities</a><a href="{% url 'opportunity_list' %}?type=internship">Internships</a><a href="{% url 'opportunity_list' %}?type=scholarship">Scholarships</a>
-    {% if user.is_authenticated %}<a href="{% url 'dashboard' %}">My workspace</a>{% else %}<a href="{% url 'login' %}">Sign in</a><a href="{% url 'signup' %}">Create account</a>{% endif %}
+
+  <nav id="mobile-nav-menu" class="mobile-nav" data-mobile-menu hidden aria-label="Mobile navigation">
+    <a href="{% url 'opportunity_list' %}">Explore opportunities</a>
+    <a href="{% url 'opportunity_list' %}?type=internship">Internships</a>
+    <a href="{% url 'opportunity_list' %}?type=scholarship">Scholarships</a>
+    <a href="{% url 'opportunity_list' %}?type=hackathon">Events &amp; challenges</a>
+    <div class="mobile-nav-divider" role="separator"></div>
+    {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}">My workspace</a>
+      <a href="{% url 'saved_opportunities' %}">Saved opportunities</a>
+      <a href="{% url 'application_list' %}">Application tracker</a>
+      <a href="{% url 'profile' %}">Career profile</a>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Sign out</button>
+      </form>
+    {% else %}
+      <a href="{% url 'login' %}">Sign in</a>
+      <a href="{% url 'signup' %}">Create account</a>
+    {% endif %}
   </nav>
 </header>
-{% if messages %}<div class="message-stack">{% for message in messages %}<div class="flash {{ message.tags }}" data-message role="status">{{ message }}<button data-dismiss aria-label="Dismiss">×</button></div>{% endfor %}</div>{% endif %}
-<main>{% block content %}{% endblock %}</main>
+
+{% if messages %}
+  <div class="message-stack" aria-live="polite">
+    {% for message in messages %}
+      <div class="flash {{ message.tags }}" data-message role="status">
+        <span>{{ message }}</span>
+        <button type="button" data-dismiss aria-label="Dismiss notification">×</button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<main id="main-content">
+  {% block content %}{% endblock %}
+</main>
+
 <footer class="site-footer">
-  <div class="footer-inner"><a class="brand footer-brand" href="{% url 'home' %}"><span class="brand-mark">J</span><span>Job<span class="brand-accent">Siker</span><small>OPPORTUNITY, WITH DIRECTION.</small></span></a><p>Helping people find meaningful opportunities, wherever they are.</p><div class="footer-links"><a href="{% url 'opportunity_list' %}">Explore</a><a href="{% url 'profile' %}">Career profile</a><a href="/admin/">For administrators</a></div></div>
-  <div class="footer-bottom">© {% now "Y" %} JobSiker. Opportunity details belong to their original publishers.</div>
+  <div class="footer-inner">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark" aria-hidden="true">J</span>
+      <span>Job<span class="brand-accent">Siker</span><small>Opportunity, with direction</small></span>
+    </a>
+    <p>Helping people discover trustworthy opportunities and manage their next career step.</p>
+    <div class="footer-links">
+      <a href="{% url 'opportunity_list' %}">Explore</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}">Workspace</a>
+        <a href="{% url 'saved_opportunities' %}">Saved</a>
+        <a href="{% url 'application_list' %}">Tracker</a>
+      {% endif %}
+      <a href="{% url 'profile' %}">Career profile</a>
+      <a href="/api/opportunities/">Public API</a>
+      <a href="/admin/">Admin</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© {% now "Y" %} JobSiker. Opportunity details belong to their original publishers.</span>
+    <span>Always confirm details on the publisher's official website before applying.</span>
+  </div>
 </footer>
 <script src="{% static 'js/app.js' %}" defer></script>
 </body>

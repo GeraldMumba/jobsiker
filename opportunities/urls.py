@@ -13,5 +13,6 @@ urlpatterns = [
     path("opportunities/<slug:slug>/save/", views.toggle_bookmark, name="toggle_bookmark"),
     path("opportunities/<slug:slug>/track/", views.track_application, name="track_application"),
     path("applications/<int:pk>/update/", views.update_application, name="update_application"),
+    path("applications/<int:pk>/delete/", views.delete_application, name="delete_application"),
     path("profile/", views.profile, name="profile"),
 ]

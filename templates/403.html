@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Access denied{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="auth-card" style="text-align: center;">
+    <span class="eyebrow eyebrow-badge">403 · Access restricted</span>
+    <h1>That action isn't available here.</h1>
+    <p>Please use the page buttons or sign in with the appropriate account to continue.</p>
+    <div class="detail-action-buttons" style="justify-content: center;">
+      <a class="button" href="{% url 'home' %}">Go home</a>
+      <a class="button button-outline" href="{% url 'opportunity_list' %}">Explore opportunities</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

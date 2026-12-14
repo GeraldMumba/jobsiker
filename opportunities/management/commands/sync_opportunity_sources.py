@@ -18,6 +18,50 @@ from opportunities.models import Category, Opportunity, OpportunitySource, Sourc
 
 
 USER_AGENT = "JobSikerOpportunityIndexer/1.0 (+https://github.com/GeraldMumba/jobsiker)"
+MAX_FEED_BYTES = 10 * 1024 * 1024
+FEED_CHUNK_BYTES = 64 * 1024
+
+
+def read_bounded_feed_bytes(response, *, max_bytes=MAX_FEED_BYTES, chunk_size=FEED_CHUNK_BYTES):
+    """
+    Read a streamed HTTP feed response incrementally and enforce max_bytes while
+    reading, always closing the response on success or failure.
+    """
+    try:
+        if 300 <= response.status_code < 400:
+            raise ValueError("Feed redirects are not followed. Update the configured URL to its final HTTPS address.")
+        response.raise_for_status()
+
+        headers = getattr(response, "headers", None) or {}
+        raw_content_length = None
+        for key in ("Content-Length", "content-length"):
+            val = headers.get(key)
+            if val is not None:
+                raw_content_length = str(val).strip()
+                break
+        if raw_content_length:
+            try:
+                declared_length = int(raw_content_length)
+            except ValueError:
+                declared_length = None
+            if declared_length is not None and declared_length > max_bytes:
+                raise ValueError("Feed response exceeds the 10 MB safety limit.")
+
+        buffer = bytearray()
+        for chunk in response.iter_content(chunk_size=chunk_size):
+            if not chunk:
+                continue
+            if len(buffer) + len(chunk) > max_bytes:
+                buffer.clear()
+                raise ValueError("Feed response exceeds the 10 MB safety limit.")
+            buffer.extend(chunk)
+        payload = bytes(buffer)
+        buffer.clear()
+        return payload
+    finally:
+        close = getattr(response, "close", None)
+        if callable(close):
+            close()
 
 
 def safe_feed_url(url):
@@ -212,8 +256,17 @@ def upsert_opportunity(source, link, defaults):
     for field, value in defaults.items():
         if field in editorial_fields:
             continue
+        if field == "published_at" and value is None and existing.published_at is not None:
+            continue
         setattr(existing, field, value)
         updated_fields.append(field)
+    if (
+        existing.deadline
+        and existing.deadline <= timezone.now()
+        and existing.status == Opportunity.Status.PUBLISHED
+        and "status" not in updated_fields
+    ):
+        updated_fields.append("status")
     if updated_fields:
         existing.save(update_fields=updated_fields + ["updated_at"])
     return existing, False, False
@@ -250,11 +303,16 @@ class Command(BaseCommand):
         source.last_fetched_at = timezone.now()
         try:
             url = safe_feed_url(source.feed_url)
-            response = requests.get(url, headers={"User-Agent": USER_AGENT, "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml"}, timeout=(5, 15), allow_redirects=False)
-            response.raise_for_status()
-            if 300 <= response.status_code < 400:
-                raise ValueError("Feed redirects are not followed. Update the configured URL to its final HTTPS address.")
-            parsed = feedparser.parse(response.content)
+            response = requests.get(
+                url,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml"},
+                timeout=(5, 15),
+                allow_redirects=False,
+                stream=True,
+            )
+            feed_bytes = read_bounded_feed_bytes(response)
+            parsed = feedparser.parse(feed_bytes)
+            del feed_bytes
             if parsed.bozo and not parsed.entries:
                 raise ValueError(f"Feed parsing failed: {parsed.bozo_exception}")
             feed_parse_error = str(parsed.bozo_exception)[:300] if parsed.bozo else ""
@@ -289,7 +347,17 @@ class Command(BaseCommand):
                                 if metadata.get(label)
                             )
                         description = "\n".join(detail_lines)
-                        summary = raw_summary[:320]
+                        if metadata:
+                            summary_bits = [organisation]
+                            if metadata.get("Duty Station"):
+                                summary_bits.append(metadata["Duty Station"].title())
+                            if metadata.get("Job Family"):
+                                summary_bits.append(metadata["Job Family"])
+                            if metadata.get("Level"):
+                                summary_bits.append(f"Level {metadata['Level']}")
+                            summary = " · ".join(summary_bits)[:320]
+                        else:
+                            summary = raw_summary[:320]
                         safe_slug = slugify(title)[:220] or "opportunity"
                         link_hash = hashlib.sha256(link.encode("utf-8")).hexdigest()[:10]
                         should_publish = bool(source.trusted_source and source.auto_publish)

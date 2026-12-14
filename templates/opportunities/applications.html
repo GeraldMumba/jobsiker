@@ -1,1 +1,84 @@
-{% extends "base.html" %}{% block title %}Application tracker{% endblock %}{% block content %}<section class="simple-page"><span class="eyebrow">STAY ON TOP OF YOUR NEXT STEPS</span><h1>Your application <em>tracker.</em></h1><p>Keep notes and update each opportunity as your journey progresses.</p><div class="workspace-panel">{% for application in applications %}<div class="application-row application-row-tall"><div><b>{{ application.opportunity.title }}</b><small>{{ application.opportunity.organisation }} · Added {{ application.updated_at|date:"j M Y" }}</small>{% if application.notes %}<p>{{ application.notes }}</p>{% endif %}</div><div class="application-actions"><span class="status-pill">{{ application.get_status_display }}</span><a class="text-link" href="{% url 'update_application' application.pk %}">Update →</a></div></div>{% empty %}<div class="empty-inline">No applications tracked yet. <a href="{% url 'opportunity_list' %}">Find your next opportunity →</a></div>{% endfor %}</div></section>{% endblock %}
+{% extends "base.html" %}
+{% load opportunity_extras %}
+{% block title %}Application tracker{% endblock %}
+
+{% block content %}
+<section class="simple-page">
+  <span class="eyebrow eyebrow-badge">Stay on top of your next steps</span>
+  <h1>Your application <em>tracker.</em></h1>
+  <p>
+    {{ total_count }} tracked application{{ total_count|pluralize }}
+    · {{ in_progress_count }} currently in progress.
+  </p>
+
+  <nav class="status-tabs" aria-label="Filter applications by status">
+    <a class="status-tab {% if not active_status %}is-active{% endif %}" href="{% url 'application_list' %}">
+      All ({{ total_count }})
+    </a>
+    {% for tab in status_tabs %}
+      <a class="status-tab {% if active_status == tab.value %}is-active{% endif %}" href="{% url 'application_list' %}?status={{ tab.value }}">
+        {{ tab.label }} ({{ tab.count }})
+      </a>
+    {% endfor %}
+  </nav>
+
+  <div class="workspace-panel">
+    {% for application in applications %}
+      <div class="application-row application-row-tall">
+        <div>
+          <b>
+            {% if application.opportunity.is_open %}
+              <a href="{% url 'opportunity_detail' application.opportunity.slug %}">{{ application.opportunity.title }}</a>
+            {% else %}
+              {{ application.opportunity.title }}
+            {% endif %}
+          </b>
+          <small>
+            {{ application.opportunity.organisation }}
+            · {{ application.opportunity.display_location }}
+            · Updated {{ application.updated_at|date:"j M Y" }}
+            {% if application.applied_at %}
+              · Applied {{ application.applied_at|date:"j M Y" }}
+            {% endif %}
+            {% if application.opportunity.deadline %}
+              · Deadline {{ application.opportunity.deadline|date:"j M Y" }}
+            {% endif %}
+          </small>
+          {% if application.notes %}
+            <p class="application-notes">{{ application.notes }}</p>
+          {% endif %}
+        </div>
+
+        <div class="application-actions">
+          <span class="badge {% if application.status == 'offer' %}badge-green{% elif application.status == 'rejected' or application.status == 'withdrawn' %}badge-rose{% elif application.status == 'interview' %}badge-amber{% else %}badge-blue{% endif %}">
+            {{ application.get_status_display }}
+          </span>
+          <div class="application-action-links">
+            {% if application.opportunity.is_open %}
+              <a class="text-link" href="{% url 'opportunity_detail' application.opportunity.slug %}">View listing</a>
+            {% endif %}
+            {% with apply_url=application.opportunity.application_url|safe_http_url %}
+              {% if apply_url %}
+                <a class="text-link" href="{{ apply_url }}" target="_blank" rel="noopener noreferrer">Apply link ↗</a>
+              {% endif %}
+            {% endwith %}
+            <a class="text-link" href="{% url 'update_application' application.pk %}">Update →</a>
+            <form method="post" action="{% url 'delete_application' application.pk %}" data-confirm="Remove '{{ application.opportunity.title }}' from your application tracker?">
+              {% csrf_token %}
+              <button class="inline-link-btn" type="submit">Remove</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-inline">
+        {% if active_status %}
+          No applications in this stage. <a href="{% url 'application_list' %}">View all tracked applications →</a>
+        {% else %}
+          No applications tracked yet. <a href="{% url 'opportunity_list' %}">Find your next opportunity →</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

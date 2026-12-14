@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="auth-card" style="text-align: center;">
+    <span class="eyebrow eyebrow-badge">500 · Server error</span>
+    <h1>Something went wrong on our side.</h1>
+    <p>Please try again in a moment, or head back to the opportunity directory.</p>
+    <div class="detail-action-buttons" style="justify-content: center;">
+      <a class="button" href="{% url 'home' %}">Go home</a>
+      <a class="button button-outline" href="{% url 'opportunity_list' %}">Explore opportunities</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

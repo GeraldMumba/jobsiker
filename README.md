@@ -2,24 +2,26 @@
 
 **Discover opportunities. Build your future.**
 
-JobSiker is a Django-powered opportunity discovery and career development platform focused on trustworthy jobs, internships, scholarships, grants, hackathons, competitions, and professional events in Zambia, Africa, and worldwide.
+JobSiker is a Django-powered opportunity discovery and career tracking platform focused on trustworthy jobs, internships, scholarships, grants, fellowships, hackathons, and professional events in Zambia, Africa, and worldwide.
 
-## Project status
+> JobSiker does not fabricate listings or mark opportunities as verified without evidence. Every listing retains its original source URL, source name, and last-checked timestamp. Expired listings are excluded from public results and retained for audit history.
 
-The project is being built in milestones. The first milestone establishes the Django application, responsive opportunity directory, category and location filters, opportunity detail pages, saved opportunities, application tracking, and an admin workflow for managing listings.
+## Main features
 
-> JobSiker does not fabricate listings or claim that an opportunity is verified without evidence. Listings should retain their original source URL, source name, and last-checked timestamp. Expired listings are automatically excluded from active results and retained for audit/history.
+- **Public opportunity directory**: Search, filter (category, type, country, city/duty station, work arrangement, paid/unpaid, deadline window), sort, and paginate published open opportunities.
+- **Transparent detail pages**: Human-readable feed formatting, structured metadata, source attribution, direct publisher application links, and related open listings.
+- **User accounts & workspace**: Registration, sign-in, password change/reset flows, saved shortlist (`Bookmark`), full application pipeline tracker (`Interested` → `Preparing` → `Applied` → `Interview` → `Offer` / `Not selected` / `Withdrawn`), and private career profile with completion checklist and profile-matched recommendations.
+- **Editorial review & source syncing**: Django Admin triage queues (`Drafts awaiting review`, `Source-checked drafts`, `Verified drafts`, `Flagged`, `Past deadline`), safe bulk publishing actions, SSRF-hardened RSS/Atom importer (`sync_opportunity_sources`), and expiry management (`expire_opportunities`).
+- **Public read-only API**: Paginated, throttled JSON API at `/api/opportunities/`.
 
-## Stack
+## Technology stack
 
-- Python 3.12+
-- Django 5.2 LTS and Django REST Framework
-- HTML templates, modern CSS, JavaScript, and Tailwind CSS 4
-- SQLite for local development; PostgreSQL for deployment
-- WhiteNoise for production static files
-- Optional Celery + Redis integration planned for scheduled source synchronisation
+- **Backend**: Python 3.12+, Django 5.2 LTS, Django REST Framework 3.16
+- **Database**: SQLite locally (`db.sqlite3`); PostgreSQL via `DATABASE_URL` (`dj-database-url` + `psycopg`) in production
+- **Frontend**: Django server-rendered templates, Tailwind CSS v4 (`@tailwindcss/cli`), custom design system (`static/css/app.css`), vanilla JS (`static/js/app.js`)
+- **Static serving & WSGI**: WhiteNoise (`CompressedManifestStaticFilesStorage` in production) and Gunicorn
 
-## Quick start
+## Local installation
 
 ```bash
 python -m venv .venv
@@ -32,68 +34,149 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Run `python manage.py seed_categories` to create the starter categories, then open http://127.0.0.1:8000. The admin is at http://127.0.0.1:8000/admin/. The directory intentionally starts without fabricated listings. Configure publisher feeds in Django admin under **Opportunity sources**; the importer currently supports RSS/Atom over public HTTPS. Imported entries remain drafts unless a source has been manually reviewed as trusted and explicitly enabled for auto-publishing.
+Open `http://127.0.0.1:8000` for the web application and `http://127.0.0.1:8000/admin/` for editorial management.
 
-## Frontend assets
+## Environment configuration
 
-The committed CSS includes the complete responsive interface. To rebuild the Tailwind utility bundle after changing templates or Tailwind classes:
+Copy `.env.example` to `.env` and configure values appropriate for your environment. Never commit `.env` or real secrets.
+
+| Variable | Local default | Production requirement |
+|---|---|---|
+| `DEBUG` | `True` | Must be `False` |
+| `SECRET_KEY` | Dev placeholder | Required when `DEBUG=False`; random string >= 50 chars, never starting with `django-insecure-` |
+| `ALLOWED_HOSTS` | `127.0.0.1,localhost` | Comma-separated production hostnames/domains (required when `DEBUG=False`) |
+| `CSRF_TRUSTED_ORIGINS` | Empty | Required when `DEBUG=False` and `USE_HTTPS=True`; comma-separated `https://` origins with host only, no path or trailing slash |
+| `DATABASE_URL` | Empty (`db.sqlite3` when `DEBUG=True`) | Required when `DEBUG=False`; PostgreSQL connection URI (`postgresql://user:pass@host:5432/dbname`) or explicit `sqlite:///...` URI if intentionally running SQLite |
+| `DB_SSL_REQUIRE` | `True` when `DEBUG=False` | Set `False` only if your Postgres server does not use TLS |
+| `TIME_ZONE` | `Africa/Lusaka` | IANA timezone name |
+| `USE_HTTPS` | `True` in `.env.example` (inactive while `DEBUG=True`) | Keep `True` in production; when `DEBUG=False`, enables SSL redirect, secure cookies, HSTS, and `SECURE_PROXY_SSL_HEADER` |
+| `SECURE_HSTS_SECONDS` | `3600` when `DEBUG=False` and `USE_HTTPS=True` | Cautious 1-hour initial HSTS max-age for first deployment; increase gradually (e.g. `86400` → `2592000` → `31536000`) only after verifying HTTPS, redirects, and TLS renewals are stable across all endpoints |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS` | `False` | Keep `False` initially; set `True` only after confirming every subdomain supports HTTPS |
+| `SECURE_HSTS_PRELOAD` | `False` | Set `True` only after increasing `SECURE_HSTS_SECONDS` (>= `31536000`), enabling subdomains, and intending browser preload submission |
+| `EMAIL_BACKEND` | Console backend | `django.core.mail.backends.smtp.EmailBackend` |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | Local defaults | Configured SMTP relay for password reset and optional admin error emails |
+| `ADMIN_EMAILS` | Empty | Optional comma-separated emails notified on unhandled 500 errors (requires SMTP) |
+| `LOG_LEVEL` | `WARNING` when `DEBUG=True`; `INFO` when `DEBUG=False` | Root logger level (e.g., `INFO`, `WARNING`, `ERROR`); `django.request` and `django.security` remain at `WARNING`+ |
+
+Generate a strong `SECRET_KEY` with Python:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+## Database setup
+
+Initialize schema and seed starter categories on a fresh database:
+
+```bash
+python manage.py migrate --noinput
+python manage.py seed_categories
+```
+
+Verify migration consistency without modifying the database:
+
+```bash
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --check
+```
+
+## Static files & frontend assets
+
+Rebuild the minified Tailwind CSS bundle whenever template classes or `static/src/tailwind.css` change (Node.js required):
 
 ```bash
 npm install
 npm run build:css
 ```
 
-During development, use `npm run watch:css` in a separate terminal.
+During development, watch for changes with `npm run watch:css`.
 
-## Opportunity source syncing
+For production (`DEBUG=False`), `CompressedManifestStaticFilesStorage` requires collecting static files before starting Gunicorn:
 
-1. Review a publisher and locate its official RSS/Atom feed.
-2. In Django admin, create an **Opportunity source** with that HTTPS feed URL.
-3. Select a default category, opportunity type, and country. Keep the source untrusted and auto-publishing disabled until you have reviewed sample entries.
-4. Run `python manage.py sync_opportunity_sources` to fetch active sources. Use `--source "Publisher name"` to sync one source.
-5. Review imported records in Django admin before publishing them.
+```bash
+python manage.py collectstatic --noinput --clear
+```
 
-### Candidate feeds to evaluate
+Media uploads are not currently used by any user-facing form; `MEDIA_ROOT` / `MEDIA_URL` (`/media/`) are configured if future media features are added (serve via reverse proxy or object storage in production).
 
-These are discovery candidates, not pre-approved sources. Add them manually in admin, test a sync, inspect the resulting links and content, and keep auto-publishing disabled until quality has been established.
+## Verification & test commands
+
+```bash
+python manage.py check
+python manage.py test
+python manage.py makemigrations --check --dry-run
+DEBUG=False SECRET_KEY="<50+-char-random-secret>" ALLOWED_HOSTS="example.com" CSRF_TRUSTED_ORIGINS="https://example.com" DATABASE_URL="sqlite:////tmp/jobsiker_check.sqlite3" python manage.py check --deploy
+npm run build:css
+git diff --check
+```
+
+## Production configuration & deployment considerations
+
+1. **Dependencies**: Install production requirements only (`pip install -r requirements.txt` / `requirements/base.txt`).
+2. **WSGI server & HTTPS reverse proxy**: Run behind a TLS-terminating reverse proxy (e.g., Nginx, Caddy, or platform load balancer):
+   ```bash
+   gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60
+   ```
+   When `DEBUG=False` and `USE_HTTPS=True`, Django configures `SECURE_SSL_REDIRECT=True`, `SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")`, and HSTS (`SECURE_HSTS_SECONDS=3600`, `SECURE_HSTS_INCLUDE_SUBDOMAINS=False`, `SECURE_HSTS_PRELOAD=False` by default). Your reverse proxy **must** set and forward `X-Forwarded-Proto: https` for TLS requests (and strip/overwrite any client-supplied `X-Forwarded-Proto` header); otherwise Django will either reject HTTPS awareness and cause a redirect loop or trust spoofed protocol headers. Only raise `SECURE_HSTS_SECONDS` (for example to `86400`, `2592000`, or `31536000`) after confirming TLS certificates, automated renewals, redirects, and all public routes work reliably over HTTPS with no mixed-content or plain-HTTP requirements, and enable `SECURE_HSTS_INCLUDE_SUBDOMAINS=True` only once every subdomain also serves valid HTTPS.
+3. **Database**: Set `DATABASE_URL` explicitly in production (PostgreSQL recommended; explicit `sqlite:///...` URLs remain supported). `conn_max_age=600` and `conn_health_checks=True` are enabled automatically for non-SQLite databases. For local development (`DEBUG=True`), leaving `DATABASE_URL` blank uses `db.sqlite3` and keeping `DEBUG=True` ensures `USE_HTTPS=True` in `.env.example` does not redirect local `runserver` HTTP traffic.
+4. **Scheduled jobs**: Run feed ingestion and deadline expiration periodically via cron or a job runner:
+   ```bash
+   python manage.py sync_opportunity_sources
+   python manage.py expire_opportunities
+   ```
+5. **Email delivery**: Password reset (`/accounts/password_reset/`) requires working SMTP configuration (`EMAIL_BACKEND`, `EMAIL_HOST`, credentials, `DEFAULT_FROM_EMAIL`).
+6. **Health & logs**: Logs stream to stdout/stderr (`console` handler) with `django.request` and `django.security` at `WARNING`+.
+
+## Backup and recovery guidance
+
+Always take a backup **before** running migrations or bulk data updates in production.
+
+### PostgreSQL (production)
+
+```bash
+# Backup (custom compressed format)
+pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" > jobsiker_$(date +%Y%m%d_%H%M%S).dump
+
+# Verify backup contents before restoring
+pg_restore --list jobsiker_YYYYMMDD_HHMMSS.dump
+
+# WARNING: --clean drops and replaces existing database objects in the target
+# database. Only run this after verifying both the target $DATABASE_URL and
+# the backup file (prefer testing restores against a fresh or staging database).
+pg_restore --clean --if-exists --no-owner --no-acl --dbname="$DATABASE_URL" jobsiker_YYYYMMDD_HHMMSS.dump
+```
+
+### SQLite (local/staging)
+
+Use SQLite's online `.backup` command rather than copying a live file while the server is writing:
+
+```bash
+sqlite3 db.sqlite3 ".backup 'jobsiker_backup_$(date +%Y%m%d_%H%M%S).sqlite3'"
+```
+
+### Logical Django JSON backup (portable cross-engine snapshot)
+
+```bash
+python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.Permission --indent 2 > jobsiker_data.json
+# Restore onto a migrated database:
+python manage.py loaddata jobsiker_data.json
+```
+
+## Opportunity source syncing & editorial workflow
+
+1. In Django Admin under **Opportunity sources**, register reviewed official HTTPS RSS/Atom feeds.
+2. Keep `trusted_source` and `auto_publish` disabled until sample entries have been audited (`OpportunitySource.clean()` rejects `auto_publish=True` unless `trusted_source=True`).
+3. Run `python manage.py sync_opportunity_sources` (optionally `--source "Publisher name"`). The importer blocks non-HTTPS URLs, private/reserved destination IPs, redirects, and responses exceeding 10 MB.
+4. Review imported drafts in **Opportunities** using the **Editorial queue** filters (`Drafts awaiting review`, `Source-checked drafts`, `Past deadline`), inspect `Source ↗` / `Apply ↗` links, and publish via bulk actions. Expired, flagged, and invalid-URL records are automatically skipped, and source re-syncing preserves editorial `status` and `verification`.
+
+## Candidate feeds to evaluate
 
 | Publisher | Feed URL | Suggested type / country |
 |---|---|---|
 | United Nations Careers | `https://careers.un.org/jobfeed?isPage=true` | Job / International |
 | Hackalendar | `https://hackalendar.com/feed.xml` | Hackathon / International |
 
-The UN publishes a job-openings RSS feed. Hackalendar documents an upcoming-hackathons RSS feed and asks integrators to link to the event organiser's registration page. Hackalendar data is provided as-is, so listings still need review. See [UN Careers](https://careers.un.org/jobfeed?isPage=true) and [Hackalendar API and feeds](https://hackalendar.com/api).
-
-Zambia's Government Recruitment Portal is a useful official destination, but no supported RSS/API feed has been confirmed for this integration. Do not enter its normal vacancies page as a feed URL. Link users to the official portal or use a manual review workflow until a supported integration is available: https://jobs.grz.gov.zm/en-US/.
-
-The importer blocks non-HTTPS feeds, private/reserved destination IPs, and redirects. It does not scrape arbitrary job-board pages. RSS fields do not reliably include application deadlines, so missing deadlines stay blank rather than being guessed. Run `python manage.py expire_opportunities` periodically to expire known past-deadline listings.
-
-## Environment
-
-See `.env.example`. Never commit real credentials, API keys, or production secrets.
-
-## Trust and safety principles
-
-- Preserve the original publisher and application URL.
-- Show a clear source and last-checked date on every listing.
-- Treat verification as an evidence-backed status, not a marketing badge.
-- Do not silently rewrite employer requirements or application instructions.
-- Never submit applications or invent CV credentials without explicit user review and approval.
-- Respect source terms, robots directives, API terms, rate limits, and privacy requirements when adding discovery integrations.
-
-## Roadmap
-
-1. Opportunity discovery, browsing, filters, detail pages, accounts, bookmarks, and application tracking.
-2. Trusted RSS/Atom source registry, source-attributed imports, duplicate prevention, sync logs, scheduled refresh, deadline/expiry monitoring, and notifications.
-3. CV/resume builder, cover letters, profile-based matching, and career guidance.
-4. Human-approved application assistance and supported form-filling workflows.
-
-## Development checks
-
-```bash
-python manage.py check
-python manage.py test
-```
+Zambia's Government Recruitment Portal (`https://jobs.grz.gov.zm/en-US/`) has no confirmed RSS/API feed; link to it directly or curate manually rather than entering HTML pages as RSS feeds.
 
 ## License
 
